@@ -18,6 +18,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#if ONI_VITA
+#define iIsFile(entry)	SCE_S_ISREG((entry)->d_stat.st_mode)
+#else
+#define iIsFile(entry)	((entry)->d_type == DT_REG)
+#endif
+
 // resides in FileManager_Common.c but no public prototype
 UUtError BFrFile_MapClassic(BFtFileRef	*inFileRef,
 	UUtUns32			inOffset,
@@ -810,7 +816,7 @@ BFrDirectory_GetFileList(
 		fileName = dirent->d_name;
 
 		//TODO: symlink are probably fine as well if they resolve to a regular file
-		if(dirent->d_type != DT_REG || iCheckFileNameValid(fileName, inPrefix, inSuffix) == UUcFalse)
+		if(!iIsFile(dirent) || iCheckFileNameValid(fileName, inPrefix, inSuffix) == UUcFalse)
 		{
 			continue;
 		}
@@ -935,7 +941,7 @@ BFrDirectory_FileIterator_Next(
 
 	while((dirent = readdir(inFileIterator->directory)))
 	{
-		if(dirent->d_type == DT_REG && iCheckFileNameValid(dirent->d_name, inFileIterator->prefix, inFileIterator->suffix))
+		if(iIsFile(dirent) && iCheckFileNameValid(dirent->d_name, inFileIterator->prefix, inFileIterator->suffix))
 		{
 			sprintf(outFileRef->name, "%s%s", inFileIterator->fileRef.name, dirent->d_name);
 

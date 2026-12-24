@@ -1661,7 +1661,7 @@ static void TRrQuatArray_SetAnimationInternal(
 		// to int and expect it to actually work worth crap.
 
 		char tmem[32]
-	#if ONI_PSP
+	#if ONI_PSP || ONI_VITA
 			__attribute__((aligned(16)))
 	#endif
 			;

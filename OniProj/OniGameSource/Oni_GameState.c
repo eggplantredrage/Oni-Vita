@@ -67,6 +67,9 @@
 #include "Oni_Persistance.h"
 #include "Oni_InGameUI.h"
 #include "Oni_FX.h"
+#if ONI_CONSOLE
+#include "xb_menu.h"
+#endif
 
 #if 0
 #include <time.h>
@@ -550,6 +553,11 @@ static UUtBool KeyWentDown(void)
 			}
 		}
 	}
+
+#if ONI_CONSOLE
+	// these two buttons are not keys
+	if (xb_menu_take_accept()) { key_went_down = UUcTrue; }
+#endif
 
 exit:
 	return key_went_down;

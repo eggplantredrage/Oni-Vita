@@ -145,8 +145,8 @@ static void iWriteSessionBanner(FILE *stream)
 
 static void iAppendDebugFileMessage(char *msg)
 {
-#if ONI_PSP
-	if (!UUrDiagVerbose()) return;	// the Memory Stick is slow
+#if ONI_PSP || ONI_VITA
+	if (!UUrDiagVerbose()) return;	// memory cards are slow
 #endif
 	if (NULL == iDebugFile)
 	{
@@ -597,7 +597,7 @@ void UUcArglist_Call UUrStartupMessage(
 #if ONI_CONSOLE
 	// one or more of these per sound: too much to write to disk while playing
 	if (strncmp(buffer, "[SS2", 4) == 0 && !UUrDiagVerbose()) return;
-#if ONI_PSP
+#if ONI_PSP || ONI_VITA
 	if ((strstr(buffer, "tex-diag]") != NULL || strncmp(buffer, "[TM", 3) == 0 || strncmp(buffer, "[PrepFM", 7) == 0) && !UUrDiagVerbose()) return;
 #endif
 	xb_log("%s", buffer);	// screen (until GL starts), debug output and xbox_log.txt

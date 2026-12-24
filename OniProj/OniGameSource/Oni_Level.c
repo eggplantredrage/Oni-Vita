@@ -11,6 +11,7 @@
 #include "BFW_Motoko.h"
 #include "BFW_MathLib.h"
 #include "BFW_Console.h"
+#include "BFW_Timer.h"
 #include "BFW_BitVector.h"
 #include "BFW_AppUtilities.h"
 #include "BFW_TextSystem.h"
@@ -266,6 +267,18 @@ ONrLevel_LevelLoadDialog_Update(
 	UUtUns8				inPercentComplete)
 {
 	if (ONgLevelLoadProgress == NULL) { return; }
+
+#if ONI_CONSOLE
+	{
+		// this is called more than a thousand times, and every picture waits for
+		// the screen: that took longer than the loading
+		static UUtUns32 last_time;
+		UUtUns32 now = UUrMachineTime_Sixtieths();
+
+		if (now - last_time < 6) { return; }
+		last_time = now;
+	}
+#endif
 
 	// update the dialog's progress bar
 	WMrMessage_Send(ONgLevelLoadProgress, WMcMessage_SetValue, (uintptr_t)inPercentComplete, 0);

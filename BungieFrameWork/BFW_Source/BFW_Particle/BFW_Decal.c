@@ -102,8 +102,8 @@ typedef struct P3tDecalList {
 
 // decal LRAR cache
 lrar_cache			*P3gDecalCache= NULL;
-#if ONI_PSP
-__attribute__((aligned(16)))	// structures are kept in it, and the PSP crashes if they are misaligned
+#if ONI_PSP || ONI_VITA
+__attribute__((aligned(16)))	// structures are kept in it, and these processors do not like misaligned data
 #endif
 UUtUns8				P3gDecalBuffer[P3cDynamicDecalBufferSize]= {0};
 

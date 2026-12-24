@@ -35,6 +35,12 @@ void xb_menu_clear(void)
 	dialog = selected = NULL;
 	memset(below, 0, sizeof(below));
 }
+UUtBool xb_menu_take_accept(void)
+{
+	UUtBool found = UUcFalse;
+	while (queued > 0) { queued--; if (queue[queued] == XB_NAV_ACCEPT || queue[queued] == XB_NAV_START) found = UUcTrue; }
+	return found;
+}
 UUtBool xb_menu_is_selected(const WMtWindow *w) { return (w != NULL && w == selected) ? UUcTrue : UUcFalse; }
 
 static int type_of(const WMtWindow *w) { return w->window_class ? w->window_class->type : WMcWindowType_None; }

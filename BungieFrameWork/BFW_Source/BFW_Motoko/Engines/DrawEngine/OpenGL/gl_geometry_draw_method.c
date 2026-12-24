@@ -20,8 +20,8 @@
 UUtUns32 COUNTER_NAME = 0;
 #endif
 
-#if ONI_PSP
-// Straight into the vertex buffer (psp/src/psp_gl.h): everything goes through here.
+#if ONI_PSP || ONI_VITA
+// Straight into the vertex buffer (psp/src/psp_gl.h, which the Vita shares): everything goes through here.
 #undef SUBMIT_POINT
 #undef SUBMIT_COLOR
 #undef SUBMIT_COLOR_SPLIT
@@ -97,7 +97,7 @@ UUtUns32 COUNTER_NAME = 0;
         0.f, oow); \
 }
 
-#endif // ONI_PSP
+#endif // ONI_PSP || ONI_VITA
 
 /*---------- code */
 
@@ -109,7 +109,7 @@ static void FUNCTION_NAME (
 	const M3tPointScreen *our_screen_points[NUM_VERTICES];
 	const M3tTextureCoord *base_texture_coords= gl->state_ptr[M3cDrawStatePtrType_TextureCoordArray];
 	int i;
-#if ONI_PSP
+#if ONI_PSP || ONI_VITA
 	extern UUtUns32 psp_gl_color(void);
 	static const M3tTextureCoord no_uv= {0.f, 0.f};
 	const M3tTextureCoord *uv= &no_uv;
@@ -130,7 +130,7 @@ static void FUNCTION_NAME (
 	{
 		our_screen_points[i]= screen_points + in_geom->indices[i];
 	}
-#if ONI_PSP
+#if ONI_PSP || ONI_VITA
 	// polygons that face the screen (the interface) only have a proper z
 	flat= (our_screen_points[0]->invW == our_screen_points[1]->invW) && (our_screen_points[1]->invW == our_screen_points[2]->invW);
 	if (flat) flat_w= psp_gl_w_from_z(our_screen_points[0]->z);
@@ -152,7 +152,7 @@ static void FUNCTION_NAME (
 			break;
 
 		case _geom_draw_mode_wireframe:
-		#if ONI_PSP
+		#if ONI_PSP || ONI_VITA
 			break;	// only for debugging
 		#endif
 			gl_set_textures(NULL, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed

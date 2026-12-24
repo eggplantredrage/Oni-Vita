@@ -8,5 +8,6 @@ void xb_menu_press(XbNav key);           /* from the input code */
 void xb_menu_clear(void);                /* forget presses that were not used */
 void xb_menu_update(void);               /* once per frame */
 void xb_menu_draw(void);                 /* after the windows were drawn */
+UUtBool xb_menu_take_accept(void);       /* where there is no menu: was A or Start pressed? */
 UUtBool xb_menu_is_selected(const WMtWindow *w);
 #endif

@@ -64,7 +64,7 @@
 
 #elif ONI_CONSOLE
 #include "xbox_gl.h"
-#if ONI_PSP
+#if ONI_PSP || ONI_VITA
 #include "psp_gl.h"
 #endif
 #elif UUmPlatform != UUmPlatform_Linux
@@ -182,6 +182,8 @@ enum {
 	// gl_macos.c contains code which regulates this based on graphics quality setting
 #if ONI_PSP
 	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 11 * MEG, // counts the large level that is left out, so really about 5 MB
+#elif ONI_VITA
+	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 72 * MEG, // of the 80 MB in vita/src/vita_gl.c
 #elif ONI_CONSOLE
 	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 14 * MEG, // shared with everything else in 64 MB
 #else
