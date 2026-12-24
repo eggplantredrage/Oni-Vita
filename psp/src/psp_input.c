@@ -45,6 +45,7 @@ static const UUtUns16 game_map[P_COUNT] = {
 
 static SceCtrlData pad;
 static float look_speed = 5.0f;
+static float nub_turn = 0.35f;        /* the nub also turns the view: part of the d-pad's speed */
 static float turn_x, turn_y;          /* the d-pad speeds up while it is held */
 static UUtBool l_was, l_used = UUcTrue; /* no tap if L was used with something */
 static int l_tap;                     /* how much longer the tap lasts */
@@ -100,6 +101,7 @@ UUtError LIrPlatform_Initialize(UUtAppInstance inInstance, UUtWindow inWindow)
 	const char *v = getenv("ONI_LOOK_SPEED");
 	(void)inInstance; (void)inWindow;
 	if (v && atof(v) > 0) look_speed = (float)atof(v);
+	if ((v = getenv("ONI_NUB_TURN")) != NULL) nub_turn = (float)atof(v) / 100.0f;
 	sceCtrlSetSamplingCycle(0);
 	sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 	read_pad();
@@ -145,6 +147,18 @@ static float turn(float *speed, int direction)
 	return *speed * direction;
 }
 
+/* Pushing the nub to a side turns the view to that side as well, so that the
+   camera follows the way she runs. -1 .. 1, gently at first. */
+static float nub_steer(void)
+{
+	float x = (pad.Lx - 128) / 127.0f, f;
+	f = (UUmFabs(x) - 0.3f) / 0.65f;
+	if (f <= 0) return 0;
+	if (f > 1) f = 1;
+	f = f * (0.4f + 0.6f * f);
+	return x < 0 ? -f : f;
+}
+
 /* called 60 times a second from a timer thread while playing */
 void LIrPlatform_PollInputForAction(LItAction *outAction)
 {
@@ -174,6 +188,8 @@ void LIrPlatform_PollInputForAction(LItAction *outAction)
 	if (b & PSP_CTRL_LTRIGGER) b = 0;
 	in.input = LIcMouseCode_XAxis;
 	in.analogValue = turn(&turn_x, (b & PSP_CTRL_RIGHT ? 1 : 0) - (b & PSP_CTRL_LEFT ? 1 : 0)) * look_speed;
+	/* with the d-pad the view goes where the player wants it: no steering then */
+	if (!(b & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT))) in.analogValue += nub_steer() * nub_turn * look_speed;
 	LIrActionBuffer_Add(outAction, &in);
 	in.input = LIcMouseCode_YAxis;
 	in.analogValue = turn(&turn_y, (b & PSP_CTRL_UP ? 1 : 0) - (b & PSP_CTRL_DOWN ? 1 : 0)) * look_speed * 0.5f;

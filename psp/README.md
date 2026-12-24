@@ -23,7 +23,7 @@ memory").
 
 | | Game | | Game |
 |---|---|---|---|
-| Analog nub | move | L (tap) | action |
+| Analog nub | move; left and right also turn the camera | L (tap) | action |
 | D-pad | look | L + up / down | swap or pick up / drop weapon |
 | Cross | jump | L + left / right | hypo / look mode |
 | Circle | crouch | L + square | reload |
@@ -41,6 +41,7 @@ Lines in `oni_psp.cfg`, next to `EBOOT.PBP`:
 | | |
 |---|---|
 | `ONI_LOOK_SPEED=5` | how fast the d-pad turns |
+| `ONI_NUB_TURN=35` | how much the nub turns the camera, in percent of the d-pad; 0 is off |
 | `ONI_NO_SOUND=1` | no sound |
 | `ONI_AUTOSTART=4` | start in a level (1-4, 6, 8-14, 18, 19) instead of the menu |
 
