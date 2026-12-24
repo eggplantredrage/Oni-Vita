@@ -4,9 +4,8 @@ A native port for the PSP-2000, 3000, Go and Street with custom firmware. The
 PSP-1000 has too little memory: the largest level needs about 44 MB, and that
 model has 24 MB for programs.
 
-It has been played through the opening of all 14 levels in the PPSSPP emulator.
-**It has not been run on a real PSP yet.** The intro and ending movies are not
-played.
+It has been tested on real PSP hardware, and through the opening of all 14 levels
+in the PPSSPP emulator. The intro and ending movies are not played.
 
 ## Installing
 
