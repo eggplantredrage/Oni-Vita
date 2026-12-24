@@ -59,10 +59,13 @@ oni.elf: $(OBJS)
 	@$(PSPDEV)/bin/psp-size $@
 .DELETE_ON_ERROR:
 
-EBOOT.PBP: oni.elf
+# what the PSP's menu shows and plays: 144x80, 480x272, and ATRAC3 under 500 KB
+XMB = $(if $(wildcard xmb/$(1)),xmb/$(1),NULL)
+
+EBOOT.PBP: oni.elf $(wildcard xmb/*)
 	@$(PSPDEV)/bin/psp-strip oni.elf -o build/stripped.elf
 	@$(PSPDEV)/bin/mksfoex -d MEMSIZE=1 'Oni' build/PARAM.SFO
-	@$(PSPDEV)/bin/pack-pbp $@ build/PARAM.SFO $(if $(wildcard ICON0.PNG),ICON0.PNG,NULL) NULL NULL NULL NULL build/stripped.elf NULL
+	@$(PSPDEV)/bin/pack-pbp $@ build/PARAM.SFO $(call XMB,ICON0.PNG) NULL NULL $(call XMB,PIC1.PNG) $(call XMB,SND0.AT3) build/stripped.elf NULL
 clean:
 	rm -rf build oni.elf oni.map EBOOT.PBP
 .PHONY: all clean
