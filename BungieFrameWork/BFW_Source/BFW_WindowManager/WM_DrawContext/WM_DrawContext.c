@@ -685,6 +685,16 @@ DCrDraw_SetLineColor(
 	inDrawContext->shade = inShade;
 }
 
+#if ONI_XBOX
+#include "xb_prompt.h"
+static int DCiText_Width(const char *inString)
+{
+	UUtRect rect;
+	TSrContext_GetStringRect(DCgTextContext, (char *)inString, &rect);
+	return rect.right - rect.left;
+}
+#endif
+
 // ----------------------------------------------------------------------
 void
 DCrDraw_String2(
@@ -699,6 +709,10 @@ DCrDraw_String2(
 	UUmAssert(inDrawContext);
 	UUmAssert(inString);
 	UUmAssert(inDestination);
+
+#if ONI_XBOX
+	inString = xb_prompt(inString, DCiText_Width);	// name buttons instead of keys
+#endif
 
 	// handle inBounds of NULL
 	if (inBounds == NULL)

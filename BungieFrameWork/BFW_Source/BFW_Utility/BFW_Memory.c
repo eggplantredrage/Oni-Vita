@@ -47,6 +47,10 @@ struct UUtMemory_Pool_Heap
 	UUtUns32			nextFreeIndex;
 
 	UUtMemory_Pool_Heap	*next;
+#if ONI_XBOX
+	UUtBool			reserved;	// heapMemory is only address space, see committed
+	UUtUns32		committed;
+#endif
 };
 
 struct UUtMemory_Pool
@@ -1316,6 +1320,28 @@ UUrMemory_Block_Realloc_Debug(
 
 #endif
 
+#if ONI_XBOX
+#include "xb_vm.h"
+#define XB_POOL_RESERVE_MIN (512 * 1024)
+
+static UUtBool
+UUiMemory_Pool_Heap_Commit(
+	UUtMemory_Pool_Heap	*inHeap,
+	UUtUns32			inUpTo)
+{
+	if (inHeap->reserved && (inUpTo > inHeap->committed)) {
+		UUtUns32 grow = (inUpTo - inHeap->committed + 0xFFFF) & ~0xFFFFu;
+
+		if (!xb_vm_commit(inHeap->heapMemory + inHeap->committed, grow)) {
+			UUrStartupMessage("[mem] pool could not grow to %u KB", (unsigned)((inHeap->committed + grow) / 1024));
+			return UUcFalse;
+		}
+		inHeap->committed += grow;
+	}
+	return UUcTrue;
+}
+#endif
+
 /*******************************************************************************
  *
  ******************************************************************************/
@@ -1340,7 +1366,15 @@ UUiMemory_Pool_AddHeap(
 		return UUcError_OutOfMemory;
 	}
 
+#if ONI_XBOX
+	// Large pools are sized for the worst case. Only take address space for them,
+	// UUrMemory_Pool_Block_New() backs it with memory as the pool fills up.
+	newHeap->reserved = (inMemoryPool->chunkSize >= XB_POOL_RESERVE_MIN) ? UUcTrue : UUcFalse;
+	newHeap->committed = 0;
+	newHeap->heapMemory = newHeap->reserved ? xb_vm_reserve(inMemoryPool->chunkSize) : UUrMemory_Block_New(inMemoryPool->chunkSize);
+#else
 	newHeap->heapMemory = UUrMemory_Block_New(inMemoryPool->chunkSize);
+#endif
 	if(newHeap->heapMemory == NULL)
 	{
 		UUrMemory_Block_Delete(newHeap);
@@ -1432,6 +1466,10 @@ UUrMemory_Pool_Delete_Real(
 	{
 		nextHeap  = curHeap->next;
 
+#if ONI_XBOX
+		if (curHeap->reserved) xb_vm_release(curHeap->heapMemory);
+		else
+#endif
 		UUrMemory_Block_Delete(curHeap->heapMemory);
 		UUrMemory_Block_Delete(curHeap);
 
@@ -1511,6 +1549,9 @@ UUrMemory_Pool_Block_New(
 	 */
 		if(inMemoryPool->activeHeap->nextFreeIndex + mungedSize < inMemoryPool->chunkSize)
 		{
+#if ONI_XBOX
+			if (!UUiMemory_Pool_Heap_Commit(inMemoryPool->activeHeap, inMemoryPool->activeHeap->nextFreeIndex + mungedSize)) return NULL;
+#endif
 			returnMemory = inMemoryPool->activeHeap->heapMemory + inMemoryPool->activeHeap->nextFreeIndex;
 			UUmAssertReadPtr(returnMemory, inSize);
 
@@ -1532,6 +1573,9 @@ UUrMemory_Pool_Block_New(
 		{
 			if(curHeap->nextFreeIndex + mungedSize < inMemoryPool->chunkSize)
 			{
+#if ONI_XBOX
+				if (!UUiMemory_Pool_Heap_Commit(curHeap, curHeap->nextFreeIndex + mungedSize)) return NULL;
+#endif
 				returnMemory = curHeap->heapMemory + curHeap->nextFreeIndex;
 				UUmAssertReadPtr(returnMemory, inSize);
 
@@ -1551,6 +1595,9 @@ UUrMemory_Pool_Block_New(
 			return NULL;
 		}
 
+#if ONI_XBOX
+	if (!UUiMemory_Pool_Heap_Commit(inMemoryPool->activeHeap, mungedSize)) return NULL;
+#endif
 	returnMemory = inMemoryPool->activeHeap->heapMemory;
 	UUmAssertReadPtr(returnMemory, inSize);
 

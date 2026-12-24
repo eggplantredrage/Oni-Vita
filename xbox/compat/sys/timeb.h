@@ -1,0 +1,6 @@
+#ifndef XB_SYS_TIMEB_H
+#define XB_SYS_TIMEB_H
+#include <time.h>
+struct timeb { time_t time; unsigned short millitm; short timezone; short dstflag; };
+int ftime(struct timeb *tp);
+#endif

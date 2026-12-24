@@ -13,6 +13,10 @@
 
 #include "WM_Button.h"
 
+#if ONI_XBOX
+#include "xb_menu.h"
+#endif
+
 // ======================================================================
 // defines
 // ======================================================================
@@ -229,6 +233,9 @@ WMiButton_Paint(
 
 		WMrWindow_GetClientRect(inButton, &bounds);
 
+#if ONI_XBOX
+		if (xb_menu_is_selected(inButton)) { font_info.font_shade = IMcShade_White; }
+#endif
 		DCrText_SetShade(enabled ? font_info.font_shade : IMcShade_Gray50);
 		DCrText_SetFormat(TSc_HCenter | TSc_VCenter);
 		DCrDraw_String(draw_context, WMrWindow_GetTitlePtr(inButton), &bounds, &dest);
@@ -354,3 +361,12 @@ WMrButton_IsHighlighted(
 	button_data = WMrWindow_GetLong(inWindow, 0);
 	return ((button_data & WMcButtonFlag_Hilite) > 0);
 }
+
+#if ONI_XBOX
+UUtBool
+WMrButton_IsToggled(
+	WMtWindow *inWindow)
+{
+	return ((WMrWindow_GetLong(inWindow, 0) & WMcButtonFlag_Toggle) != 0) ? UUcTrue : UUcFalse;
+}
+#endif

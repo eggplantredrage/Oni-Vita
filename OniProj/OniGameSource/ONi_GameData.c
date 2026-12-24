@@ -75,6 +75,7 @@ static int ONiGameData_IsLevelFinal(const char *name)
     return 1;
 }
 
+#if !ONI_XBOX	// the guided installer is not used there
 // Copy one regular file. 0 on success, -1 on failure (reason -> errBuf).
 static int ONiGameData_CopyFile(const char *src, const char *dst,
                                 char *errBuf, size_t errBufSize)
@@ -212,6 +213,8 @@ static int ONiGameData_CopyContents(const char *srcDir, const char *dstDir, int 
     return rc;
 }
 
+#endif
+
 // ----------------------------------------------------------------------
 // public API
 // ----------------------------------------------------------------------
@@ -270,6 +273,7 @@ int ONiGameData_FindFolderIn(const char *parent, char *out, size_t outSize)
     return 0;
 }
 
+#if !ONI_XBOX
 int ONiGameData_CopyTree(const char *srcDir, const char *dstDir,
                          char *errBuf, size_t errBufSize)
 {
@@ -303,3 +307,4 @@ int ONiGameData_CopyTree(const char *srcDir, const char *dstDir,
     }
     return 0;
 }
+#endif

@@ -346,7 +346,7 @@ boolean initialize_opengl(
 
 	#endif
 
-	#if defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Mac)
+	#if (defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Mac)) || ONI_XBOX
 		// glReadPixels() has proven to be prohibitively slow on current generation ATI
 		// and 3Dfx hardware (ie, the Mac video card market)
 		gl->depth_buffer_reads_disabled= TRUE;
@@ -780,8 +780,10 @@ static int UUcExternal_Call gl_sort_textures_by_timestamp_proc(
 	UUtUns32 timestamp0, timestamp1;
 	int ret;
 
-	timestamp0= gl_get_texture_timestamp((M3tTextureMap *)t0);
-	timestamp1= gl_get_texture_timestamp((M3tTextureMap *)t1);
+	// qsort() passes pointers to the elements, and the elements are pointers. The
+	// missing dereference made purging throw out textures at random.
+	timestamp0= gl_get_texture_timestamp(*(M3tTextureMap * const *)t0);
+	timestamp1= gl_get_texture_timestamp(*(M3tTextureMap * const *)t1);
 
 	if (timestamp0 < timestamp1)
 	{
@@ -1004,6 +1006,91 @@ static boolean gl_converted_buffer_ensure(
 	return TRUE;
 }
 
+#if ONI_XBOX
+// The NV2A reads the same memory layouts as the Direct3D cards that Oni's
+// textures were made for, so most of them are uploaded untouched and DXT1 stays
+// compressed. Returns FALSE when out of memory.
+static boolean gl_texture_map_upload_xbox(
+	const M3tTextureMap *texture_map,
+	const void *pixels,
+	unsigned width,
+	unsigned height,
+	boolean mipmap)
+{
+	const char *name= (texture_map->debugName[0] != '\0') ? texture_map->debugName : "(unnamed)";
+	unsigned format, attempt;
+	void *converted= NULL;
+	int result= -2;
+
+	switch (texture_map->texelType)
+	{
+		case IMcPixelType_DXT1:			format= PBGL_D3D_DXT1; break;
+		case IMcPixelType_ARGB4444:		format= GL_RGBA4; break;
+		case IMcPixelType_RGB555:		format= GL_RGB5; break;
+		case IMcPixelType_ARGB1555:		format= GL_RGB5_A1; break;
+		case IMcPixelType_RGB565:		format= PBGL_D3D_R5G6B5; break;
+		case IMcPixelType_I8:			format= GL_LUMINANCE8; break;
+		case IMcPixelType_A8:			format= GL_ALPHA8; break;
+		case IMcPixelType_RGB888:		format= PBGL_D3D_X8R8G8B8; break;
+		case IMcPixelType_ARGB8888:		// bytes R,G,B,A in spite of the name (#63)
+		case IMcPixelType_RGBA_Bytes:	format= GL_RGBA8; break;
+		default:
+		{
+			// convert the levels one by one, packed the way the upload expects them
+			unsigned w= width, h= height, total= 0, i, levels= 0;
+			const char *src= pixels;
+			char *dst;
+
+			for (;;)
+			{
+				total+= w * h * 4;
+				levels++;
+				if (!mipmap || (w == 1 && h == 1)) break;
+				w= UUmMax(w >> 1, 1);
+				h= UUmMax(h >> 1, 1);
+			}
+			converted= UUrMemory_Block_New(total);
+			if (converted == NULL) return FALSE;
+			for (i= 0, w= width, h= height, dst= converted; i < levels; i++)
+			{
+				if (IMrImage_ConvertPixelType(IMcDitherMode_Off, w, h, IMcNoMipMap,
+					texture_map->texelType, (void *)src, IMcPixelType_RGBA_Bytes, dst) != UUcError_None)
+				{
+					UUrStartupMessage("[gl-tex] cannot convert format %d ('%s')", (int)texture_map->texelType, name);
+					UUrMemory_Block_Delete(converted);
+					return TRUE; // retrying would not help
+				}
+				src+= IMrImage_ComputeSize(texture_map->texelType, IMcNoMipMap, w, h);
+				dst+= w * h * 4;
+				w= UUmMax(w >> 1, 1);
+				h= UUmMax(h >> 1, 1);
+			}
+			pixels= converted;
+			format= GL_RGBA8;
+			break;
+		}
+	}
+
+	for (attempt= 0; attempt < 3; attempt++)
+	{
+		result= pbgl_tex_upload(format, width, height, mipmap, pixels);
+		if (result != -2) break;
+		// out of memory: make room by dropping what was not used for the longest time
+		gl_purge_old_textures_with_memory_limit(gl->current_texture_memory / 2);
+		glBindTexture(GL_TEXTURE_2D, texture_map->opengl_texture_name);
+	}
+	if (converted) UUrMemory_Block_Delete(converted);
+
+	if (result != 0)
+	{
+		UUrStartupMessage("[gl-tex] upload of '%s' (%ux%u, format %d) failed: %d", name, width, height,
+			(int)texture_map->texelType, result);
+	}
+
+	return (result != -2);
+}
+#endif
+
 UUtBool gl_texture_map_create(
 	M3tTextureMap *texture_map)
 {
@@ -1146,6 +1233,19 @@ UUtBool gl_texture_map_create(
 			width= texture_map->width;
 			height= texture_map->height;
 			base= texture_map->pixels;
+
+		#if ONI_XBOX
+			for (; mipmap && (disable_large_lods > 0) && (width > 1) && (height > 1); disable_large_lods--)
+			{
+				base= ((char *)base)+IMrImage_ComputeSize(texture_map->texelType, IMcNoMipMap, width, height);
+				width>>= 1;
+				height>>= 1;
+			}
+			(void)download_proc;
+			(void)minsize;
+			gl_texture_map_upload_xbox(texture_map, base, width, height, mipmap);
+			width= height= 0; // skips the generic upload below
+		#endif
 
 			while ((width > 0) && (height > 0))
 			{

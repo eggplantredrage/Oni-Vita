@@ -591,6 +591,13 @@ void UUcArglist_Call UUrStartupMessage(
 	return_value= vsnprintf(buffer, sizeof(buffer), format, arglist);
 	va_end(arglist);
 
+#if ONI_XBOX
+	// one or more of these per sound: too much to write to disk while playing
+	if (strncmp(buffer, "[SS2", 4) == 0 && !UUrDiagVerbose()) return;
+	xb_log("%s", buffer);	// screen (until GL starts), debug output and xbox_log.txt
+	return;
+#endif
+
 	if (NULL == stream) {
 		// Issue #17 — append mode preserves prior sessions across launches.
 		stream = iOpenLogFile("startup.txt", "a");

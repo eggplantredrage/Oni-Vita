@@ -229,6 +229,11 @@ UUtError ONiBundlePath_ResolveGameDataFolder(BFtFileRef *outFolder)
 {
     UUrStartupMessage("[BundlePath] resolving game data folder");
 
+#if ONI_XBOX
+    // next to default.xbe, on the disc or the hard disk
+    if (ONiBundlePath_TryCandidate("GameDataFolder", outFolder)) return UUcError_None;
+#endif
+
     if (ONiBundlePath_TryApplicationSupport(outFolder)) return UUcError_None;
     if (ONiBundlePath_TryBundleResources(outFolder))     return UUcError_None;
     if (ONiBundlePath_TryLegacySearch(outFolder))        return UUcError_None;
@@ -260,6 +265,12 @@ UUtError ONiBundlePath_ResolveStateFile(const char *filename, char *outPath, siz
     if (filename == NULL || outPath == NULL || outPathSize == 0) {
         return UUcError_Generic;
     }
+
+#if ONI_XBOX
+    // The file layer sends writes to the save folder and looks there first when
+    // reading, so the bare name is all that is needed.
+    return (snprintf(outPath, outPathSize, "%s", filename) < (int)outPathSize) ? UUcError_None : UUcError_Generic;
+#endif
 
     // Strategy 1: cwd-relative if file already exists.
     int n = snprintf(outPath, outPathSize, "./%s", filename);

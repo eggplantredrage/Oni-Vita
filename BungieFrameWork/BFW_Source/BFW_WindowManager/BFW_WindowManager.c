@@ -8,6 +8,10 @@
 #include "BFW.h"
 #include "BFW_WindowManager.h"
 #include "BFW_WindowManager_Private.h"
+
+#if ONI_XBOX
+#include "xb_menu.h"
+#endif
 #include "BFW_LocalInput.h"
 #include "BFW_TextSystem.h"
 #include "BFW_Timer.h"
@@ -2423,6 +2427,10 @@ WMiEvents_Process(
 
 	if (LIrMode_Get() == LIcMode_Game) return;
 
+#if ONI_XBOX
+	xb_menu_update();
+#endif
+
 	// get the events and send them to the dialog
 	for (i = 0; i < WMcMaxEventsPerUpdate; i++)
 	{
@@ -2862,11 +2870,15 @@ WMrDisplay(
 		WMiWindow_Draw(WMgDesktop);
 	}
 
+#if ONI_XBOX
+	if (WMgActive) { xb_menu_draw(); }	// a highlight instead of a cursor
+#else
 	// draw the cursor
 	if (WMgCursor)
 	{
 		WMrCursor_Draw(WMgCursor, &WMgCursorPosition);
 	}
+#endif
 
 	// set the draw state
 	M3rDraw_State_Pop();

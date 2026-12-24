@@ -1163,6 +1163,13 @@ TMiGame_Instance_PrepareForMemory(
 				curDataPtr += 4;
 				break;
 
+			case TMcSwapCode_RawPtr:
+			case TMcSwapCode_SeparateIndex:
+				/* 32-bit only: step over the field. It stays an offset here;
+				   the template handlers add the raw base themselves. */
+				curDataPtr += 4;
+				break;
+
 			default:
 				UUmDebugStr("swap codes are messed up.");
 		}

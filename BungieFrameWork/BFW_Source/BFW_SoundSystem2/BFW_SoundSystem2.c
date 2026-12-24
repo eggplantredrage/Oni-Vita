@@ -743,12 +743,19 @@ SSiSubtitleArray_FindByNumber(
 	return result;
 }
 
+#if ONI_XBOX
+#include "xb_prompt.h"
+#define XB_PROMPT(text)	xb_prompt(text, NULL)	// name buttons instead of keys
+#else
+#define XB_PROMPT(text)	(text)
+#endif
+
 // ----------------------------------------------------------------------
 const char*
 SSrSubtitle_Find(
 	const char					*inName)
 {
-	return SSiSubtitleArray_FindByNumber(TMrInstance_GetFromName(SScTemplate_Subtitle, "subtitles"), inName);
+	return XB_PROMPT(SSiSubtitleArray_FindByNumber(TMrInstance_GetFromName(SScTemplate_Subtitle, "subtitles"), inName));
 }
 
 // ----------------------------------------------------------------------
@@ -756,7 +763,7 @@ const char*
 SSrMessage_Find(
 	const char					*inName)
 {
-	return SSiSubtitleArray_FindByName(TMrInstance_GetFromName(SScTemplate_Subtitle, "messages"), inName);
+	return XB_PROMPT(SSiSubtitleArray_FindByName(TMrInstance_GetFromName(SScTemplate_Subtitle, "messages"), inName));
 }
 
 // ======================================================================

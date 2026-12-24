@@ -1336,7 +1336,9 @@ ONiMain(
 	return UUcError_None;
 }
 
-#if UUmSDL
+#if ONI_XBOX
+#define main ONrXbox_GameMain	// called by xbox/src/xb_main.c
+#elif UUmSDL
 #include "SDL2/SDL_main.h"
 #endif
 

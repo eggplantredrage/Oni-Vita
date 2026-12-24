@@ -12,7 +12,9 @@
 //#include <iostream.h>
 #include <dirent.h>
 #include <errno.h>
+#if !ONI_XBOX
 #include <sys/mman.h>
+#endif
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -24,7 +26,8 @@ UUtError BFrFile_MapClassic(BFtFileRef	*inFileRef,
 	UUtUns32			*outSize);
 
 
-#if 0
+#if ONI_XBOX	// mapping is in xbox/src/xb_filemap.c
+#elif 0
 struct BFtFileMapping
 {
 	BFtFile	*file;
@@ -343,7 +346,8 @@ BFrFile_Open(
 	return UUcError_None;
 }
 
-#if 0
+#if ONI_XBOX
+#elif 0
 UUtError
 BFrFile_Map(
 	BFtFileRef			*inFileRef,
@@ -608,6 +612,11 @@ BFrFile_GetLength(
 	BFtFile		*inFile,
 	UUtUns32	*outLength)
 {
+#if ONI_XBOX
+	if (!xb_file_length((FILE*)inFile, outLength)) {
+		UUmError_ReturnOnError(UUcError_Generic);
+	}
+#else
 	struct stat statbuf;
 	int fd = fileno((FILE*)inFile);
 	if (fd < 0 || fstat(fd, &statbuf) != 0) {
@@ -615,6 +624,7 @@ BFrFile_GetLength(
 	}
 
 	*outLength = statbuf.st_size;
+#endif
 
 	return UUcError_None;
 }
@@ -706,8 +716,12 @@ BFrFileRef_GetModTime(
 	UUtUns32*		outSecsSince1900)
 {
 	struct stat statbuf;
+#if ONI_XBOX
+	if (stat(inFileRef->name, &statbuf) != 0) {
+#else
 	int fd = fileno((FILE*)inFileRef);
 	if (fd < 0 || fstat(fd, &statbuf) != 0) {
+#endif
 		UUmError_ReturnOnError(UUcError_Generic);
 	}
 

@@ -47,5 +47,11 @@ UUtBool
 WMrButton_IsHighlighted(
 	WMtWindow *inWindow);
 
+#if ONI_XBOX
+UUtBool
+WMrButton_IsToggled(
+	WMtWindow *inWindow);
+#endif
+
 // ======================================================================
 #endif /* WM_BUTTON_H */

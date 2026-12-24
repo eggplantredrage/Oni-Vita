@@ -10,7 +10,9 @@
 #include "BFW.h"
 #include "BFW_SoundSystem2.h"
 
-#if UUmOpenAL
+#if ONI_XBOX
+	#include "BFW_SS2_Platform_Xbox.h"
+#elif UUmOpenAL
 	#include "BFW_SS2_Platform_OpenAL.h"
 #elif UUmPlatform == UUmPlatform_Mac
 	#include "BFW_SS2_Platform_MacOS.h"

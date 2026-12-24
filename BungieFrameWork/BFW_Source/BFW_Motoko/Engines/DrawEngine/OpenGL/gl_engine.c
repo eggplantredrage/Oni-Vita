@@ -734,7 +734,11 @@ static UUtBool gl_support_depth_reads(
 #define GEOM_TYPE M3tQuad
 #define GEOM_SPLIT_TYPE M3tQuadSplit
 #define NUM_VERTICES 4
+#if ONI_XBOX
+#define GEOMETRY_MODE GL_QUADS	// pbGL can batch these
+#else
 #define GEOMETRY_MODE GL_TRIANGLE_FAN //GL_QUADS
+#endif
 #define FUNCTION_NAME gl_quad
 #define COUNTER_NAME quadCounter
 #include "gl_geometry_draw_method.c"
