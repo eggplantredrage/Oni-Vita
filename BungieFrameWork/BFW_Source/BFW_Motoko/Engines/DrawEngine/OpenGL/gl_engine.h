@@ -62,8 +62,11 @@
 #define GL_COMPRESSED_RGBA_FXT1_3DFX      0x86B1
 #endif
 
-#elif ONI_XBOX
+#elif ONI_CONSOLE
 #include "xbox_gl.h"
+#if ONI_PSP
+#include "psp_gl.h"
+#endif
 #elif UUmPlatform != UUmPlatform_Linux
 #include "glext.h"
 #else
@@ -177,7 +180,9 @@ enum {
 
 	// this regulates how many OpenGL textures we will keep loaded
 	// gl_macos.c contains code which regulates this based on graphics quality setting
-#if ONI_XBOX
+#if ONI_PSP
+	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 11 * MEG, // counts the large level that is left out, so really about 5 MB
+#elif ONI_CONSOLE
 	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 14 * MEG, // shared with everything else in 64 MB
 #else
 	MAX_DEFAULT_TEXTURE_MEMORY_LIMIT= 1 * GIG, // no limit

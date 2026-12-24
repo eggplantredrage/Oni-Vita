@@ -79,6 +79,7 @@ extern "C" {
 	#define UUmProcessor_Pentium	1
 	#define UUmProcessor_PPC		2
 	#define UUmProcessor_ARM64		3
+#define UUmProcessor_MIPS		93
 
 	#define UUmCompiler_VisC		1
 	#define UUmCompiler_MWerks		2
@@ -132,6 +133,9 @@ extern "C" {
 		#elif (defined(__MWERKS__) && defined(__INTEL__)) || defined(_MSC_VER) || defined(__WATCOMC__)
 			#define UUmProcessor	UUmProcessor_Pentium
 			#define UUmSIMD			UUmSIMD_None
+		#elif defined(__mips__)
+			#define UUmProcessor	UUmProcessor_MIPS
+			#define UUmSIMD			UUmSIMD_None
 		#else
 			#error Unknown processor - please specify and then do a search on UUmProcessor to add the needed cases
 		#endif
@@ -171,6 +175,8 @@ extern "C" {
 			#define UUmEndian	UUmEndian_Little
 		#elif UUmProcessor == UUmProcessor_ARM64
 			#define UUmEndian	UUmEndian_Little
+		#elif UUmProcessor == UUmProcessor_MIPS
+			#define UUmEndian	UUmEndian_Little	// the PSP
 		#else
 			#error Could not automatically determine endianness, please specify manually
 		#endif
@@ -184,7 +190,7 @@ extern "C" {
  *		necessarily need to be exactly correct. A correct value would lead to higher performance.
  *	2. UUrProcessor_ZeroCacheLine - An instruction to zero a cache line. This is a hint to help memory bandwidth
  */
-	#if UUmProcessor == UUmProcessor_Pentium
+	#if UUmProcessor == UUmProcessor_Pentium || UUmProcessor == UUmProcessor_MIPS
 		#define UUcProcessor_CacheLineBits	(5)
 		#define UUrProcessor_ZeroCacheLine(x, y)
 	#elif UUmProcessor == UUmProcessor_PPC
@@ -199,6 +205,14 @@ extern "C" {
 		#define UUrProcessor_ZeroCacheLine(x, y)
 	#else
 		#error unknown processor
+	#endif
+
+	// For byte buffers that structures are kept in. x86, ARM64 and PowerPC do not
+	// mind if those are misaligned, but the PSP crashes.
+	#if UUmProcessor == UUmProcessor_MIPS
+		#define UUmAlign4		__attribute__((aligned(4)))
+	#else
+		#define UUmAlign4
 	#endif
 
 	#define UUcProcessor_CacheLineSize		(1 << UUcProcessor_CacheLineBits)

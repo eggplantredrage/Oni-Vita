@@ -127,6 +127,9 @@ static void AKiPrepareGrids(AKtEnvironment *inEnvironment)
 			nodes[itr].roomData.compressed_grid = (PHtSquare*)((uintptr_t)nodes[itr].roomData.compressed_grid + offset);
 		}
 
+#if ONI_PSP
+		nodes[itr].roomData.debug_info = NULL;	// only a debugging command shows it
+#endif
 		if (nodes[itr].roomData.debug_info != NULL) {
 			nodes[itr].roomData.debug_info = (PHtDebugInfo*)((uintptr_t)nodes[itr].roomData.debug_info + offset);
 			UUmAssertReadPtr(nodes[itr].roomData.debug_info, nodes[itr].roomData.debug_info_count * sizeof(PHtDebugInfo));
@@ -254,8 +257,14 @@ AKrEnvironment_TemplateHandler(
 
 				for(itr = 0; itr < environment->gqDebugArray->numGQs; itr++)
 				{
+#if ONI_PSP
+					// only shown while debugging, and not in memory
+					gqDebug->object_name = gqDebug->file_name = "";
+					(void)offset;
+#else
 					gqDebug->object_name = (char*)((uintptr_t)gqDebug->object_name + offset);
 					gqDebug->file_name = (char*)((uintptr_t)gqDebug->file_name + offset);
+#endif
 
 					gqDebug++;
 				}

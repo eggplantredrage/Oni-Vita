@@ -13,7 +13,7 @@
 
 #include "WM_Button.h"
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 #include "xb_menu.h"
 #endif
 
@@ -233,7 +233,7 @@ WMiButton_Paint(
 
 		WMrWindow_GetClientRect(inButton, &bounds);
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 		if (xb_menu_is_selected(inButton)) { font_info.font_shade = IMcShade_White; }
 #endif
 		DCrText_SetShade(enabled ? font_info.font_shade : IMcShade_Gray50);
@@ -362,7 +362,7 @@ WMrButton_IsHighlighted(
 	return ((button_data & WMcButtonFlag_Hilite) > 0);
 }
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 UUtBool
 WMrButton_IsToggled(
 	WMtWindow *inWindow)

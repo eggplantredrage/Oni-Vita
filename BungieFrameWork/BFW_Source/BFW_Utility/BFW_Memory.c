@@ -635,6 +635,10 @@ void UUrMemory_Set32(void *inDst, UUtUns32 inFillValue, UUtUns32 inSize)
  * NOTE: I know my memory begins on a cache aligned boundary and has at least
  *			a cache line of slop at the end
  ******************************************************************************/
+#if ONI_PSP
+#undef double	// psp_math.h turns it into float, but here its size matters
+#endif
+
 static void
 UUiMemory_Block_Copy(
 	void*		inDest,

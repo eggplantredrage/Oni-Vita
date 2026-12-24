@@ -657,6 +657,25 @@ SSrNameIsValidDialogName(
 }
 
 // ----------------------------------------------------------------------
+#if ONI_PSP
+#include "psp_raw.h"
+
+// the texts are in the .raw file, which is not in memory; they stay in memory
+// once they were needed
+static uintptr_t
+SSiSubtitleArray_Load(
+	SStSubtitle					*inArray)
+{
+	UUtUns32 itr, end = 0;
+
+	for (itr = 0; itr < inArray->numSubtitles; itr++) { end = UUmMax(end, (UUtUns32)inArray->subtitles[itr]); }
+	return (uintptr_t)psp_raw_keep(inArray->data + (uintptr_t)TMrInstance_GetRawOffset(inArray), end + 2048, 1) - (uintptr_t)inArray->data;
+}
+#define SSmSubtitle_Offset(array) SSiSubtitleArray_Load(array)
+#else
+#define SSmSubtitle_Offset(array) ((uintptr_t) TMrInstance_GetRawOffset(array))
+#endif
+
 static const char*
 SSiSubtitleArray_FindByName(
 	SStSubtitle					*inArray,
@@ -669,7 +688,7 @@ SSiSubtitleArray_FindByName(
 	{
 		UUtInt32 itr;
 		UUtInt32 count = inArray->numSubtitles;
-		uintptr_t offset = (uintptr_t) TMrInstance_GetRawOffset(inArray);
+		uintptr_t offset = SSmSubtitle_Offset(inArray);
 
 		for(itr = 0; itr < count; itr++)
 		{
@@ -705,7 +724,7 @@ SSiSubtitleArray_FindByNumber(
 	{
 		UUtInt32 itr;
 		UUtInt32 count = inArray->numSubtitles;
-		uintptr_t offset = (uintptr_t) TMrInstance_GetRawOffset(inArray);
+		uintptr_t offset = SSmSubtitle_Offset(inArray);
 
 		for(itr = 0; itr < count; itr++)
 		{
@@ -743,7 +762,7 @@ SSiSubtitleArray_FindByNumber(
 	return result;
 }
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 #include "xb_prompt.h"
 #define XB_PROMPT(text)	xb_prompt(text, NULL)	// name buttons instead of keys
 #else

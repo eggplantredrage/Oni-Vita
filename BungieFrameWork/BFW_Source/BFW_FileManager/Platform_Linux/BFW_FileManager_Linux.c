@@ -12,7 +12,7 @@
 //#include <iostream.h>
 #include <dirent.h>
 #include <errno.h>
-#if !ONI_XBOX
+#if !ONI_CONSOLE
 #include <sys/mman.h>
 #endif
 #include <sys/stat.h>
@@ -26,7 +26,7 @@ UUtError BFrFile_MapClassic(BFtFileRef	*inFileRef,
 	UUtUns32			*outSize);
 
 
-#if ONI_XBOX	// mapping is in xbox/src/xb_filemap.c
+#if ONI_CONSOLE	// mapping is in xbox/src/xb_filemap.c
 #elif 0
 struct BFtFileMapping
 {
@@ -346,7 +346,7 @@ BFrFile_Open(
 	return UUcError_None;
 }
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 #elif 0
 UUtError
 BFrFile_Map(
@@ -612,7 +612,7 @@ BFrFile_GetLength(
 	BFtFile		*inFile,
 	UUtUns32	*outLength)
 {
-#if ONI_XBOX
+#if ONI_CONSOLE
 	if (!xb_file_length((FILE*)inFile, outLength)) {
 		UUmError_ReturnOnError(UUcError_Generic);
 	}
@@ -716,7 +716,7 @@ BFrFileRef_GetModTime(
 	UUtUns32*		outSecsSince1900)
 {
 	struct stat statbuf;
-#if ONI_XBOX
+#if ONI_CONSOLE
 	if (stat(inFileRef->name, &statbuf) != 0) {
 #else
 	int fd = fileno((FILE*)inFileRef);

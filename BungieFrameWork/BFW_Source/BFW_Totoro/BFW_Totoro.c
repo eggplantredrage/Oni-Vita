@@ -30,6 +30,10 @@
 #include "BFW_Motoko.h"
 #include "BFW_Totoro.h"
 #include "BFW_Totoro_Private.h"
+
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
 #include "BFW_MathLib.h"
 #include "BFW_BitVector.h"
 #include "BFW_Console.h"
@@ -1641,6 +1645,13 @@ static void TRrQuatArray_SetAnimationInternal(
 	UUmAssert(inAnimFrame < inAnimation->numFrames);
 	UUmAssert(inAnimation->numParts <= TRcMaxParts);
 
+#if ONI_PSP
+	const void *frame_data = psp_raw_animation(inAnimation->data, inAnimation->numParts, inAnimation->numFrames, inAnimation->compressionSize);
+	if (NULL == frame_data) { return; }
+#else
+	const void *frame_data = inAnimation->data;
+#endif
+
 	// For each part...
 
 	for (i=0; i<inAnimation->numParts;++i) {
@@ -1649,7 +1660,11 @@ static void TRrQuatArray_SetAnimationInternal(
 		// randomly cast byte aligned pointers to char into pointers
 		// to int and expect it to actually work worth crap.
 
-		char tmem[32];
+		char tmem[32]
+	#if ONI_PSP
+			__attribute__((aligned(16)))
+	#endif
+			;
 
 		// a pointer to the current spot in the compressed data. We're
 		// mixing between unsigned char values and quaternions of
@@ -1701,7 +1716,7 @@ static void TRrQuatArray_SetAnimationInternal(
 			compressed= ((UUtUns8 *)inAnimation->data) + swapped;
 		}
 	#else
-		compressed=((UUtUns8 *) inAnimation->data) + ((unsigned short *) inAnimation->data)[i];
+		compressed=((UUtUns8 *) frame_data) + ((const unsigned short *) frame_data)[i];
  	#endif
 		// Set up the initial quaternion. "current quaternion" is the last
 		// key frame quaternion. "current frame" is the last key frame.
@@ -2641,7 +2656,31 @@ static void TRrAnimation_Prepare(TRtAnimation *animation)
 	   offset-apply entirely on 64-bit; the byte-swap pass below is safe
 	   either way (it operates on resolved pointers on 64-bit, and
 	   UUmSwapLittle_* is a no-op on little-endian ARM64). */
-#if UUmPlatform_PointerSize != 8
+#if ONI_PSP
+	// The .raw file is not in memory. Small tables are copied, the key frames are
+	// fetched when the animation plays.
+	raw_offset = TMrInstance_GetRawOffset(animation);
+
+#define KEEP(field, count) \
+	animation->field = ((NULL != animation->field) && ((count) > 0)) ? \
+		psp_raw_keep(UUmOffsetPtr(animation->field, raw_offset), (count) * sizeof(*animation->field), 0) : NULL
+
+	KEEP(attacks, animation->numAttacks);
+	KEEP(takeDamages, animation->numTakeDamages);
+	KEEP(blurs, animation->numBlurs);
+	KEEP(shortcuts, animation->numShortcuts);
+	KEEP(heights, animation->numFrames);
+	KEEP(positions, animation->numFrames * 2);
+	KEEP(footsteps, animation->numFootsteps);
+	KEEP(throwInfo, 1);
+	KEEP(particles, animation->numParticles);
+	KEEP(positionPoints, animation->numFrames);
+	KEEP(extentInfo.attackExtents, animation->extentInfo.numAttackExtents);
+	KEEP(newSounds, animation->numNewSounds);
+#undef KEEP
+
+	animation->data = UUmOffsetPtr(animation->data, raw_offset);
+#elif UUmPlatform_PointerSize != 8
 	raw_offset = TMrInstance_GetRawOffset(animation);
 
 	if (NULL != animation->attacks) {

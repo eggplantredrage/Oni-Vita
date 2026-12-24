@@ -685,7 +685,7 @@ DCrDraw_SetLineColor(
 	inDrawContext->shade = inShade;
 }
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 #include "xb_prompt.h"
 static int DCiText_Width(const char *inString)
 {
@@ -710,7 +710,7 @@ DCrDraw_String2(
 	UUmAssert(inString);
 	UUmAssert(inDestination);
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 	inString = xb_prompt(inString, DCiText_Width);	// name buttons instead of keys
 #endif
 

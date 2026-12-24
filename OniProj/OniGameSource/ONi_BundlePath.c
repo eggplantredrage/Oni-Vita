@@ -229,7 +229,7 @@ UUtError ONiBundlePath_ResolveGameDataFolder(BFtFileRef *outFolder)
 {
     UUrStartupMessage("[BundlePath] resolving game data folder");
 
-#if ONI_XBOX
+#if ONI_CONSOLE
     // next to default.xbe, on the disc or the hard disk
     if (ONiBundlePath_TryCandidate("GameDataFolder", outFolder)) return UUcError_None;
 #endif
@@ -266,7 +266,7 @@ UUtError ONiBundlePath_ResolveStateFile(const char *filename, char *outPath, siz
         return UUcError_Generic;
     }
 
-#if ONI_XBOX
+#if ONI_CONSOLE
     // The file layer sends writes to the save folder and looks there first when
     // reading, so the bare name is all that is needed.
     return (snprintf(outPath, outPathSize, "%s", filename) < (int)outPathSize) ? UUcError_None : UUcError_Generic;

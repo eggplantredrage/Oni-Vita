@@ -734,7 +734,7 @@ static UUtBool gl_support_depth_reads(
 #define GEOM_TYPE M3tQuad
 #define GEOM_SPLIT_TYPE M3tQuadSplit
 #define NUM_VERTICES 4
-#if ONI_XBOX
+#if ONI_CONSOLE
 #define GEOMETRY_MODE GL_QUADS	// pbGL can batch these
 #else
 #define GEOMETRY_MODE GL_TRIANGLE_FAN //GL_QUADS

@@ -6,7 +6,11 @@
 #include <stdint.h>
 
 #define XB_MIX_VOICES 32
+#if ONI_PSP
+#define XB_MIX_RATE   22050   /* that of the game's sounds; the hardware converts it */
+#else
 #define XB_MIX_RATE   48000
+#endif
 #define XB_MAX_BLOCK_SAMPLES 4096
 
 typedef struct {

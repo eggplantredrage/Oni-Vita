@@ -9,6 +9,9 @@
 #include "BFW_BinaryData.h"
 #include "BFW_TemplateManager.h"
 #include "BFW_FileManager.h"
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
 
 // ======================================================================
 // typedefs
@@ -67,6 +70,13 @@ BDiBinaryData_ProcHandler(
 				UUmError_ReturnOnNull(binary_storage);
 
 				// load the binary data from disk
+#if ONI_PSP
+				// thousands of small pieces next to each other: read ahead
+				if (psp_raw_is(TMrInstance_GetRawOffset(inInstancePtr))) {
+					error = (psp_raw_read_cached((char *)TMrInstance_GetRawOffset(inInstancePtr) + binary_data->data_index,
+						binary_storage, binary_data->data_size) == binary_data->data_size) ? UUcError_None : UUcError_Generic;
+				} else
+#endif
 				error = BFrFile_ReadPos(separate_data_file, binary_data->data_index, binary_data->data_size, binary_storage);
 				UUmError_ReturnOnError(error);
 

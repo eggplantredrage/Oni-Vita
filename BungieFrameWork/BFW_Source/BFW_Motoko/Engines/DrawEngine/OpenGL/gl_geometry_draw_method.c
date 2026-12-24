@@ -20,6 +20,32 @@
 UUtUns32 COUNTER_NAME = 0;
 #endif
 
+#if ONI_PSP
+// Straight into the vertex buffer (psp/src/psp_gl.h): everything goes through here.
+#undef SUBMIT_POINT
+#undef SUBMIT_COLOR
+#undef SUBMIT_COLOR_SPLIT
+#undef SUBMIT_BASE_QRST
+#undef SUBMIT_BASE_QRST_SPLIT
+#undef SUBMIT_ENV_QRST
+#define PSP_ARGB(c)	(((c) & 0x0000FF00) | (((c) >> 16) & 0xFF) | (((c) & 0xFF) << 16) | alpha)
+#define SUBMIT_COLOR(G,j)				color= PSP_ARGB(vertex_shades[G->indices[j]]);
+#define SUBMIT_COLOR_SPLIT(G,j)			color= PSP_ARGB(G->shades[j]);
+#define SUBMIT_BASE_QRST(G,j)			uv= base_texture_coords + G->indices[j];
+#define SUBMIT_BASE_QRST_SPLIT(G,j)		uv= base_texture_coords + G->baseUVIndices.indices[j];
+#define SUBMIT_ENV_QRST(G,j)			uv= env_texture_coords + G->indices[j];
+#define SUBMIT_POINT(j)	psp_gl_vertex(uv->u, uv->v, color, our_screen_points[j]->x, our_screen_points[j]->y, flat ? flat_w : 1.f / our_screen_points[j]->invW);
+#undef SUBMIT_ENV_QRST0
+#undef SUBMIT_BASE_QRST1
+#define SUBMIT_ENV_QRST0(G,j)			// one texture at a time: this mode is not used
+#define SUBMIT_BASE_QRST1(G,j)
+#undef GEOM_BEGIN
+#undef GEOM_END
+#define GEOM_BEGIN()	psp_gl_polygon_begin()
+#define GEOM_END()		psp_gl_polygon_end(NUM_VERTICES)
+#else
+#define GEOM_BEGIN()	GL_FXN(glBegin)(GEOMETRY_MODE)
+#define GEOM_END()		GL_FXN(glEnd)()
 #define SUBMIT_POINT(j)			GL_FXN(glVertex3f)(our_screen_points[j]->x, our_screen_points[j]->y, ZCOORD(our_screen_points[j]->z));
 
 #define SUBMIT_COLOR(G,j) { \
@@ -71,6 +97,8 @@ UUtUns32 COUNTER_NAME = 0;
         0.f, oow); \
 }
 
+#endif // ONI_PSP
+
 /*---------- code */
 
 static void FUNCTION_NAME (
@@ -81,6 +109,15 @@ static void FUNCTION_NAME (
 	const M3tPointScreen *our_screen_points[NUM_VERTICES];
 	const M3tTextureCoord *base_texture_coords= gl->state_ptr[M3cDrawStatePtrType_TextureCoordArray];
 	int i;
+#if ONI_PSP
+	extern UUtUns32 psp_gl_color(void);
+	static const M3tTextureCoord no_uv= {0.f, 0.f};
+	const M3tTextureCoord *uv= &no_uv;
+	const UUtUns32 alpha= (UUtUns32)gl->constant_color.a << 24;
+	UUtUns32 color= psp_gl_color();
+	boolean flat;
+	float flat_w= 1.f;
+#endif
 
 	/* because we know that we will always be in 2D mode, we can avoid calling this
 	gl_camera_update(_camera_mode_2d);*/
@@ -93,23 +130,31 @@ static void FUNCTION_NAME (
 	{
 		our_screen_points[i]= screen_points + in_geom->indices[i];
 	}
+#if ONI_PSP
+	// polygons that face the screen (the interface) only have a proper z
+	flat= (our_screen_points[0]->invW == our_screen_points[1]->invW) && (our_screen_points[1]->invW == our_screen_points[2]->invW);
+	if (flat) flat_w= psp_gl_w_from_z(our_screen_points[0]->z);
+#endif
 
 	switch (gl->geom_draw_mode)
 	{
 		case _geom_draw_mode_default:
 			// diffuse color + base texture
 			gl_set_textures(gl->texture0, NULL, NONE, NONE); // this will flush buffers if needed
-			GL_FXN(glBegin)(GEOMETRY_MODE);
+			GEOM_BEGIN();
 			for (i=0; i<NUM_VERTICES; i++)
 			{
 				SUBMIT_COLOR(in_geom, i)
 				SUBMIT_BASE_QRST(in_geom, i)
 				SUBMIT_POINT(i)
 			}
-			GL_FXN(glEnd)();
+			GEOM_END();
 			break;
 
 		case _geom_draw_mode_wireframe:
+		#if ONI_PSP
+			break;	// only for debugging
+		#endif
 			gl_set_textures(NULL, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed
 			GL_FXN(glBegin)(GL_LINE_STRIP);
 			for (i=0; i<NUM_VERTICES; i++)
@@ -123,25 +168,25 @@ static void FUNCTION_NAME (
 		case _geom_draw_mode_gourand:
 			// diffuse color only
 			gl_set_textures(NULL, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed
-			GL_FXN(glBegin)(GEOMETRY_MODE);
+			GEOM_BEGIN();
 			for (i=0; i<NUM_VERTICES; i++)
 			{
 				SUBMIT_COLOR(in_geom, i)
 				SUBMIT_POINT(i)
 			}
-			GL_FXN(glEnd)();
+			GEOM_END();
 			break;
 
 		case _geom_draw_mode_flat:
 			// single texture only
 			gl_set_textures(gl->texture0, NULL, NONE, NONE); // this will flush buffers if needed
-			GL_FXN(glBegin)(GEOMETRY_MODE);
+			GEOM_BEGIN();
 			for (i=0; i<NUM_VERTICES; i++)
 			{
 				SUBMIT_BASE_QRST(in_geom, i)
 				SUBMIT_POINT(i)
 			}
-			GL_FXN(glEnd)();
+			GEOM_END();
 			break;
 
 		case _geom_draw_mode_split:
@@ -150,14 +195,14 @@ static void FUNCTION_NAME (
 				GEOM_SPLIT_TYPE *in_geom_split= (GEOM_SPLIT_TYPE *)in_geom;
 
 				gl_set_textures(gl->texture0, NULL, NONE, NONE); // this will flush buffers if needed
-				GL_FXN(glBegin)(GEOMETRY_MODE);
+				GEOM_BEGIN();
 				for (i=0; i<NUM_VERTICES; i++)
 				{
 					SUBMIT_COLOR_SPLIT(in_geom_split, i)
 					SUBMIT_BASE_QRST_SPLIT(in_geom_split, i)
 					SUBMIT_POINT(i)
 				}
-				GL_FXN(glEnd)();
+				GEOM_END();
 			}
 			break;
 
@@ -167,28 +212,28 @@ static void FUNCTION_NAME (
 				const M3tTextureCoord *env_texture_coords= gl->state_ptr[M3cDrawStatePtrType_EnvTextureCoordArray];
 
 				gl_set_textures(gl->texture0, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed
-				GL_FXN(glBegin)(GEOMETRY_MODE);
+				GEOM_BEGIN();
 				for (i=0; i<NUM_VERTICES; i++)
 				{
 					SUBMIT_COLOR(in_geom, i)
 					SUBMIT_ENV_QRST(in_geom, i)
 					SUBMIT_POINT(i)
 				}
-				GL_FXN(glEnd)();
+				GEOM_END();
 			}
 			break;
 
 		case _geom_draw_mode_base_map_multipass:
 			// diffuse + texture, src blend= 1, dst blend= src alpha
 			gl_set_textures(gl->texture1, NULL, GL_ONE, GL_SRC_ALPHA); // this will flush buffers if needed
-			GL_FXN(glBegin)(GEOMETRY_MODE);
+			GEOM_BEGIN();
 			for (i=0; i<NUM_VERTICES; i++)
 			{
 				SUBMIT_COLOR(in_geom, i)
 				SUBMIT_BASE_QRST(in_geom, i)
 				SUBMIT_POINT(i)
 			}
-			GL_FXN(glEnd)();
+			GEOM_END();
 			break;
 
 		case _geom_draw_mode_environment_map:
@@ -199,7 +244,7 @@ static void FUNCTION_NAME (
 				if (gl->multitexture)
 				{
 					gl_set_textures(gl->texture0, gl->texture1, NONE, NONE); // this will flush buffers if needed
-					GL_FXN(glBegin)(GEOMETRY_MODE);
+					GEOM_BEGIN();
 					for (i=0; i<NUM_VERTICES; i++)
 					{
 						SUBMIT_COLOR(in_geom, i)
@@ -207,7 +252,7 @@ static void FUNCTION_NAME (
 						SUBMIT_BASE_QRST1(in_geom, i)
 						SUBMIT_POINT(i)
 					}
-					GL_FXN(glEnd)();
+					GEOM_END();
 				}
 				else // no multitexture; multipass per-poly, yuck (should be using the above multipass modes)
 				{
@@ -215,24 +260,24 @@ static void FUNCTION_NAME (
 
 					// render first pass
 					gl_set_textures(gl->texture0, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed
-					GL_FXN(glBegin)(GEOMETRY_MODE);
+					GEOM_BEGIN();
 					for (i=0; i<NUM_VERTICES; i++)
 					{
 						SUBMIT_COLOR(in_geom, i)
 						SUBMIT_ENV_QRST(in_geom, i)
 						SUBMIT_POINT(i)
 					}
-					GL_FXN(glEnd)();
+					GEOM_END();
 					// render second pass
 					gl_set_textures(gl->texture1, NULL, GL_ONE, GL_SRC_ALPHA); // this will flush buffers if needed
-					GL_FXN(glBegin)(GEOMETRY_MODE);
+					GEOM_BEGIN();
 					for (i=0; i<NUM_VERTICES; i++)
 					{
 						SUBMIT_COLOR(in_geom, i)
 						SUBMIT_BASE_QRST(in_geom, i)
 						SUBMIT_POINT(i)
 					}
-					GL_FXN(glEnd)();
+					GEOM_END();
 				}
 			}
 			break;
@@ -240,14 +285,14 @@ static void FUNCTION_NAME (
 		case _geom_draw_mode_environment_map_low_quality:
 			// base map rgb & ignore alpha channel
 			gl_set_textures(gl->texture1, NULL, GL_ONE, GL_ZERO); // this will flush buffers if needed
-			GL_FXN(glBegin)(GEOMETRY_MODE);
+			GEOM_BEGIN();
 			for (i=0; i<NUM_VERTICES; i++)
 			{
 				SUBMIT_COLOR(in_geom, i)
 				SUBMIT_BASE_QRST(in_geom, i)
 				SUBMIT_POINT(i)
 			}
-			GL_FXN(glEnd)();
+			GEOM_END();
 			break;
 
 		default:
@@ -266,6 +311,8 @@ static void FUNCTION_NAME (
 #undef GEOM_SPLIT_TYPE
 #undef NUM_VERTICES
 #undef GEOMETRY_MODE
+#undef GEOM_BEGIN
+#undef GEOM_END
 #undef FUNCTION_NAME
 #undef COUNTER_NAME
 

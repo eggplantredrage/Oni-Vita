@@ -25,7 +25,7 @@ OBJ  := build
 
 ENGINE_FLAGS := -O2 -std=gnu11 -w -Werror=implicit-function-declaration \
 	-Wno-incompatible-function-pointer-types \
-	-DONI_XBOX=1 -DUUmPlatform=3 -DUUmCompiler=5 -DUUmSDL=1 -DUUmOpenAL=1 \
+	-DONI_XBOX=1 -DONI_CONSOLE=1 -DUUmPlatform=3 -DUUmCompiler=5 -DUUmSDL=1 -DUUmOpenAL=1 \
 	-DTM_ALLOW_SIZE_MISMATCH=1 -DBINK_VIDEO=0 -DSHIPPING_VERSION=1 \
 	'-DONI_MAP_FILE="oni.map"' '-DONI_BUILD_STAMP="xbox"' '-DONI_VERSION="xbox"' \
 	-I$(CURDIR)/compat -I$(CURDIR)/src -I$(CURDIR)/pbgl/include \

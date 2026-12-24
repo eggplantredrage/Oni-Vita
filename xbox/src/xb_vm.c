@@ -11,6 +11,7 @@
 #include "xb_vm.h"
 #include "xb_vm_os.h"
 #include <stdlib.h>
+#include <string.h>
 
 #define MAX_MAPS 16
 #define NIL 0xFFFFFFFFu
@@ -33,6 +34,7 @@ typedef struct {
 
 static Map maps[MAX_MAPS];
 static struct { uint32_t head, tail, count; } lists[L_COUNT] = { { NIL, NIL, 0 }, { NIL, NIL, 0 } };
+static uint8_t loading[XB_VM_BLOCK] __attribute__((aligned(64)));   /* used with the lock held */
 static uint32_t pinned, max_blocks = 8 * 1024 * 1024 / XB_VM_BLOCK;
 static XbVmStats stats;
 
@@ -112,10 +114,13 @@ int xb_vm_fault(void *address, int is_write)
 			uint32_t off = bi * XB_VM_BLOCK, n = maps[m].size - off;
 			if (n > XB_VM_BLOCK) n = XB_VM_BLOCK;
 			while (resident() >= max_blocks && evict_one()) {}
-			while (!(ok = xb_os_commit(p, XB_VM_BLOCK)) && evict_one()) {}
-			if (ok && !xb_os_read(maps[m].file, off, p, n)) {
-				xb_os_decommit(p, XB_VM_BLOCK);
-				ok = 0;
+			/* Another thread can use the block without a fault from the moment that
+			   it is committed. So have the data ready by then: reading takes
+			   milliseconds, copying does not. */
+			ok = xb_os_read(maps[m].file, off, loading, n);
+			if (ok) {
+				while (!(ok = xb_os_commit(p, XB_VM_BLOCK)) && evict_one()) {}
+				if (ok) memcpy(p, loading, n);
 			}
 			if (ok) {
 				stats.reads++;

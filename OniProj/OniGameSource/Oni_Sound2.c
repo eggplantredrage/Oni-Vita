@@ -9,6 +9,9 @@
 #include "bfw_math.h"
 
 #include "BFW.h"
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
 #include "BFW_AppUtilities.h"
 #include "BFW_BinaryData.h"
 #include "BFW_FileManager.h"
@@ -4395,7 +4398,13 @@ OSiBinaryData_ProcHandler(
 				UUmError_ReturnOnNull(data);
 
 				// load the binary data from disk
+#if ONI_PSP
+				// thousands of small pieces next to each other: read ahead
+				error = (psp_raw_read_cached((char *)TMrInstance_GetRawOffset(inInstancePtr) + binary_data->data_index,
+					data, binary_data->data_size) == binary_data->data_size) ? UUcError_None : UUcError_Generic;
+#else
 				error = BFrFile_ReadPos(separate_data_file, binary_data->data_index, binary_data->data_size, data);
+#endif
 				UUmError_ReturnOnError(error);
 
 				// S.S.

@@ -10,7 +10,7 @@
 #include "BFW.h"
 #include "BFW_SoundSystem2.h"
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 	#include "BFW_SS2_Platform_Xbox.h"
 #elif UUmOpenAL
 	#include "BFW_SS2_Platform_OpenAL.h"

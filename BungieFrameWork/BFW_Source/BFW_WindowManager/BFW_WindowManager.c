@@ -9,7 +9,7 @@
 #include "BFW_WindowManager.h"
 #include "BFW_WindowManager_Private.h"
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 #include "xb_menu.h"
 #endif
 #include "BFW_LocalInput.h"
@@ -2427,7 +2427,7 @@ WMiEvents_Process(
 
 	if (LIrMode_Get() == LIcMode_Game) return;
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 	xb_menu_update();
 #endif
 
@@ -2870,7 +2870,7 @@ WMrDisplay(
 		WMiWindow_Draw(WMgDesktop);
 	}
 
-#if ONI_XBOX
+#if ONI_CONSOLE
 	if (WMgActive) { xb_menu_draw(); }	// a highlight instead of a cursor
 #else
 	// draw the cursor

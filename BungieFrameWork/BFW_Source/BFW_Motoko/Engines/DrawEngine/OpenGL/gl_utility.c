@@ -346,7 +346,7 @@ boolean initialize_opengl(
 
 	#endif
 
-	#if (defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Mac)) || ONI_XBOX
+	#if (defined(UUmPlatform) && (UUmPlatform == UUmPlatform_Mac)) || ONI_CONSOLE
 		// glReadPixels() has proven to be prohibitively slow on current generation ATI
 		// and 3Dfx hardware (ie, the Mac video card market)
 		gl->depth_buffer_reads_disabled= TRUE;
@@ -1006,7 +1006,10 @@ static boolean gl_converted_buffer_ensure(
 	return TRUE;
 }
 
-#if ONI_XBOX
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
+#if ONI_CONSOLE
 // The NV2A reads the same memory layouts as the Direct3D cards that Oni's
 // textures were made for, so most of them are uploaded untouched and DXT1 stays
 // compressed. Returns FALSE when out of memory.
@@ -1021,6 +1024,27 @@ static boolean gl_texture_map_upload_xbox(
 	unsigned format, attempt;
 	void *converted= NULL;
 	int result= -2;
+#if ONI_PSP
+	void *loaded= NULL;
+
+	if (psp_raw_is(pixels))
+	{
+		// still on the Memory Stick
+		UUtUns32 bytes= IMrImage_ComputeSize(texture_map->texelType, mipmap ? IMcHasMipMap : IMcNoMipMap, width, height);
+
+		loaded= memalign(64, bytes);
+		if (loaded == NULL)
+		{
+			gl_purge_old_textures_with_memory_limit(gl->current_texture_memory / 2);
+			psp_gl_wait();
+			glBindTexture(GL_TEXTURE_2D, texture_map->opengl_texture_name);
+			loaded= memalign(64, bytes);
+			if (loaded == NULL) return FALSE;
+		}
+		psp_raw_read(pixels, loaded, bytes);
+		pixels= loaded;
+	}
+#endif
 
 	switch (texture_map->texelType)
 	{
@@ -1080,6 +1104,9 @@ static boolean gl_texture_map_upload_xbox(
 		glBindTexture(GL_TEXTURE_2D, texture_map->opengl_texture_name);
 	}
 	if (converted) UUrMemory_Block_Delete(converted);
+#if ONI_PSP
+	free(loaded);
+#endif
 
 	if (result != 0)
 	{
@@ -1170,6 +1197,11 @@ UUtBool gl_texture_map_create(
 				disable_large_lods = UUmMax(1, disable_large_lods);
 			}
 
+		#if ONI_PSP
+			// 480 pixels across: the largest level would hardly ever be used
+			if (UUmMax(texture_map->width, texture_map->height) > 128) disable_large_lods = UUmMax(1, disable_large_lods);
+		#endif
+
 			if (disable_small_lods > 0) {
 				minsize = (1 << disable_small_lods);
 			}
@@ -1234,7 +1266,7 @@ UUtBool gl_texture_map_create(
 			height= texture_map->height;
 			base= texture_map->pixels;
 
-		#if ONI_XBOX
+		#if ONI_CONSOLE
 			for (; mipmap && (disable_large_lods > 0) && (width > 1) && (height > 1); disable_large_lods--)
 			{
 				base= ((char *)base)+IMrImage_ComputeSize(texture_map->texelType, IMcNoMipMap, width, height);

@@ -1569,6 +1569,7 @@ static void AKrEnvironment_VisibleSort(UUtUns32 *visibleArray, UUtUns32 numVisib
 	int i, offset;
 	UUtUns32 *ptr;
 	UUtUns32 *ptr_end;
+	int num_bins = MAX_BINS;
 
 //#if UUmPlatform==UUmPlatform_SonyPSX2
 //	AKgCountTable=(UUtUns16 *) psx2_stack_allocate(MAX_BINS*sizeof(UUtUns16));
@@ -1586,7 +1587,15 @@ static void AKrEnvironment_VisibleSort(UUtUns32 *visibleArray, UUtUns32 numVisib
 
 	// clear the bin sort table.
 
-	UUrMemory_Clear(AKgCountTable, sizeof(UUtUns16) * MAX_BINS);
+#if ONI_CONSOLE
+	// going through all 64K bins costs more than the sorting; use what is needed
+	num_bins = 0;
+	for (ptr=visibleArray, ptr_end=visibleArray+numVisible; ptr<ptr_end;ptr++) {
+		int bin = AKgGQRenderArray[*ptr].textureMapIndex;
+		if (bin >= num_bins) num_bins = bin + 1;
+	}
+#endif
+	UUrMemory_Clear(AKgCountTable, sizeof(UUtUns16) * num_bins);
 
 	// First pass, we count the number of entries in each bin by going
 	// through the GQs and updating the appropriate bin.
@@ -1604,7 +1613,7 @@ static void AKrEnvironment_VisibleSort(UUtUns32 *visibleArray, UUtUns32 numVisib
 
 	offset=0;
 
-	for (i=0;i<MAX_BINS;++i) {
+	for (i=0;i<num_bins;++i) {
 		int toffset=AKgCountTable[i]+offset;
 		AKgCountTable[i]=offset;
 		offset=toffset;

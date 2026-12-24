@@ -94,7 +94,7 @@ typedef struct ONtTimer
 typedef struct ONtCharacterShadowStorage {
 	UUtUns16		character_index;
 	UUtUns16		active_index;
-	char			decalbuffer[2048];
+	char			decalbuffer[2048] UUmAlign4;
 
 } ONtCharacterShadowStorage;
 

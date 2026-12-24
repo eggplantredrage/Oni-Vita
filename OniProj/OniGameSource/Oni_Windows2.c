@@ -202,7 +202,7 @@ OWrOniWindow_Toggle(
 		 * dependency). Strip when the HiDPI mouse coord bug is fixed. */
 		{
 			const char* autostart = getenv("ONI_AUTOSTART");
-#if ONI_XBOX
+#if ONI_CONSOLE
 			/* only at boot: this also runs when Start is pressed in a level */
 			static UUtBool started = UUcFalse;
 			if (started) autostart = NULL;

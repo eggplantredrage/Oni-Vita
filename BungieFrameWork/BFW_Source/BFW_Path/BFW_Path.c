@@ -557,6 +557,9 @@ void PHrGrid_Compress(PHtSquare *inSrc, UUtUns32 inLength, PHtSquare *outDst, UU
 	return;
 }
 
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
 void PHrGrid_Decompress(PHtSquare *inSrc, UUtUns32 inLength, PHtSquare *outDst)
 {
 	PHtSquare *current = inSrc;
@@ -564,6 +567,18 @@ void PHrGrid_Decompress(PHtSquare *inSrc, UUtUns32 inLength, PHtSquare *outDst)
 	PHtSquare *current_out = outDst;
 	UUtUns8 rle_mask = 0xf0;
 	UUtUns8 type_mask = 0x0f;
+#if ONI_PSP
+	void *loaded = NULL;
+
+	if (psp_raw_is(inSrc)) {
+		// still on the Memory Stick
+		loaded = UUrMemory_Block_New(inLength * sizeof(*inSrc) + 1);
+		if (loaded == NULL) return;
+		psp_raw_read(inSrc, loaded, inLength * sizeof(*inSrc));
+		current = loaded;
+		end = current + inLength;
+	}
+#endif
 
 	for(; current < end; current++)
 	{
@@ -582,6 +597,9 @@ void PHrGrid_Decompress(PHtSquare *inSrc, UUtUns32 inLength, PHtSquare *outDst)
 		current_out += count;
 	}
 
+#if ONI_PSP
+	if (loaded) UUrMemory_Block_Delete(loaded);
+#endif
 	return;
 }
 

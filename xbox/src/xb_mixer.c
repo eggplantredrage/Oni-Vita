@@ -1,6 +1,9 @@
 #include "xb_mixer.h"
 #include <stdlib.h>
 #include <string.h>
+#if ONI_PSP
+#include "psp_raw.h"
+#endif
 
 XbVoice xb_voices[XB_MIX_VOICES];
 
@@ -64,6 +67,7 @@ static uint32_t block_frames(const XbSound *s) { return 2 + (s->block_align - 7 
 
 static int load_block(XbVoice *v)
 {
+	const uint8_t *src;
 	uint32_t left, n;
 	if (v->next_block >= v->snd.bytes) {
 		if (!v->looping) return 0;
@@ -76,7 +80,15 @@ static int load_block(XbVoice *v)
 	}
 	left = v->snd.bytes - v->next_block;
 	n = left < v->snd.block_align ? left : v->snd.block_align;
-	v->pcm_frames = xb_adpcm_decode_block(v->snd.data + v->next_block, n, v->snd.channels, v->pcm, XB_MAX_BLOCK_SAMPLES);
+	src = v->snd.data + v->next_block;
+#if ONI_PSP
+	if (psp_raw_is(src)) {
+		static uint8_t block[XB_MAX_BLOCK_SAMPLES + 16];
+		if (psp_raw_read_cached(src, block, n) != n) return 0;
+		src = block;
+	}
+#endif
+	v->pcm_frames = xb_adpcm_decode_block(src, n, v->snd.channels, v->pcm, XB_MAX_BLOCK_SAMPLES);
 	v->next_block += n;
 	if (v->pcm_frames == 0) {
 		/* a stub at the end of the data */
