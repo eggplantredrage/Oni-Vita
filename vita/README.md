@@ -20,7 +20,7 @@ Nothing else is needed: no `libshacccg.suprx`, no plugins. `uma0:data/Oni`, `imc
 
 | | Game | | Game |
 |---|---|---|---|
-| Left stick | move; left and right also turn the camera a little | L (tap) | action |
+| Left stick | move | L (tap) | action |
 | Right stick | look | D-pad up / down | swap or pick up / drop weapon |
 | Cross | jump | D-pad left / right | hypo / look mode |
 | Circle | crouch | L + square | reload |
@@ -38,7 +38,6 @@ Lines in `oni_vita.cfg`, in `ux0:data/Oni`:
 | | |
 |---|---|
 | `ONI_LOOK_SPEED=7` | how fast the right stick turns |
-| `ONI_STICK_TURN=25` | how much the left stick turns the camera, in percent of the right one; 0 is off |
 | `ONI_ANTIALIAS=4` | smoother edges (2 or 4), but slower |
 | `ONI_NO_SOUND=1` | no sound |
 | `ONI_AUTOSTART=4` | start in a level (1-4, 6, 8-14, 18, 19) instead of the menu |

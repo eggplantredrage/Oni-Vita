@@ -45,7 +45,6 @@ static const UUtUns16 game_map[P_COUNT] = {
 
 static SceCtrlData pad;
 static float look_speed = 7.0f;
-static float stick_turn = 0.25f;      /* the left stick also turns the view, as on the PSP: part of the right one's speed */
 static UUtBool l_was, l_used = UUcTrue; /* no tap if L was used with something */
 static int l_tap;                     /* how much longer the tap lasts */
 static UUtUns32 menu_was_down;
@@ -100,7 +99,6 @@ UUtError LIrPlatform_Initialize(UUtAppInstance inInstance, UUtWindow inWindow)
 	const char *v = getenv("ONI_LOOK_SPEED");
 	(void)inInstance; (void)inWindow;
 	if (v && atof(v) > 0) look_speed = (float)atof(v);
-	if ((v = getenv("ONI_STICK_TURN")) != NULL) stick_turn = (float)atof(v) / 100.0f;
 	sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
 	read_pad();
 	return UUcError_None;
@@ -174,7 +172,6 @@ void LIrPlatform_PollInputForAction(LItAction *outAction)
 	}
 	in.input = LIcMouseCode_XAxis;
 	in.analogValue = curve(pad.rx, 0.2f) * look_speed;
-	if (stick_turn > 0 && in.analogValue == 0) in.analogValue = curve(pad.lx, 0.3f) * stick_turn * look_speed;
 	LIrActionBuffer_Add(outAction, &in);
 	in.input = LIcMouseCode_YAxis;
 	in.analogValue = -curve(pad.ry, 0.2f) * look_speed * 0.6f;
