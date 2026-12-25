@@ -25,12 +25,12 @@ unsigned int sceUserMainThreadStackSize = 1024 * 1024;
 /* What is mapped (levels) and what the GPU uses is not in here. */
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 
-#define BUILD "build 6"                  /* so that a log tells which one it is from */
+#define BUILD "build 7"                  /* so that a log tells which one it is from */
 
 extern int ONrXbox_GameMain(int argc, char *argv[]);
 
 static SceUID log_file = -1;
-static char log_path[64] = "ux0:data/Oni/vita_log.txt";
+static char log_path[64] = "ux0:data/Oni/vita_log_7.txt";
 static char recent[2048];                 /* the end of the log, for the screen */
 
 /* After a crash the end of the log is what matters, so it is written out for good
@@ -336,7 +336,7 @@ int main(int argc, char *argv[])
 		wait_for_button();
 		sceKernelExitProcess(0);
 	}
-	snprintf(log_path, sizeof(log_path), "%s/vita_log.txt", place);
+	snprintf(log_path, sizeof(log_path), "%s/vita_log_7.txt", place);
 	chdir(place);
 	xb_log("Oni for PS Vita, " BUILD ", files in %s", place);
 	main_thread = sceKernelGetThreadId();

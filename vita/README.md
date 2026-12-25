@@ -12,7 +12,7 @@ been confirmed yet**. The intro and ending movies are not played.
 1. Install `Oni.vpk` with VitaShell.
 2. Copy `GameDataFolder` from a PC copy of Oni to `ux0:data/Oni/GameDataFolder` (about 610 MB).
    It is not included.
-3. Start Oni. Saves, settings and `vita_log.txt` end up in `ux0:data/Oni`.
+3. Start Oni. Saves, settings and `vita_log_7.txt` end up in `ux0:data/Oni`.
 
 Nothing else is needed: no `libshacccg.suprx`, no plugins. `uma0:data/Oni`, `imc0:data/Oni` and
 `ur0:data/Oni` work as well.
@@ -68,4 +68,4 @@ With [vitasdk](https://vitasdk.org):
 
 If the picture stands still for 20 seconds, a report goes to the log and the end of the log appears on
 the screen.
-`vita_log.txt` gets a line about speed and memory every ten seconds.
+`vita_log_7.txt` gets a line about speed and memory every ten seconds.

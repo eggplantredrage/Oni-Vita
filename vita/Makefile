@@ -69,7 +69,7 @@ Oni.vpk: oni.elf $(PICTURES)
 	@cp oni.elf build/stripped.elf && arm-vita-eabi-strip -g build/stripped.elf
 	@vita-elf-create build/stripped.elf build/oni.velf
 	@vita-make-fself -c build/oni.velf build/eboot.bin
-	@vita-mksfoex -s APP_VER=01.00 -s TITLE_ID=$(TITLEID) 'Oni' build/param.sfo
+	@vita-mksfoex -s APP_VER=01.07 -s TITLE_ID=$(TITLEID) 'Oni' build/param.sfo
 	@vita-pack-vpk -s build/param.sfo -b build/eboot.bin $(add) $@
 clean:
 	rm -rf build oni.elf oni.map Oni.vpk
