@@ -23,7 +23,7 @@
 #define MAX_INDICES  (3 * 65536)
 #define TEXTURE_POOL (80 * 1024 * 1024)
 #define ALIGN(v, a)  (((v) + (a) - 1) & ~((a) - 1))
-#define CHECK(what, call) do { int r_ = (call); if (r_ < 0) { xb_log("[gxm] %s: %08x", what, (unsigned)r_); return -1; } } while (0)
+#define CHECK(what, call) do { int r_; STEP(what, 0); r_ = (call); if (r_ < 0) { xb_log("[gxm] %s: %08x", what, (unsigned)r_); return -1; } } while (0)
 
 typedef struct { PspVertex *vertices; uint16_t *indices; SceGxmNotification done; } Frame;
 static Frame frames[FRAMES];
@@ -305,7 +305,9 @@ static void split_frame(void)
 	sceGxmDepthStencilSurfaceSetForceStoreMode(&depth, SCE_GXM_DEPTH_STENCIL_FORCE_STORE_ENABLED);
 	sceGxmEndScene(ctx, NULL, NULL);
 	in_scene = 0;
+	STEP("split: waiting for the graphics chip", frame_number);
 	sceGxmFinish(ctx);
+	STEP("game", frame_number);
 	free_dying(0);
 	sceGxmDepthStencilSurfaceSetForceLoadMode(&depth, SCE_GXM_DEPTH_STENCIL_FORCE_LOAD_ENABLED);
 	begin_scene();
@@ -323,7 +325,11 @@ static void show_callback(const void *data)
 	fb.pixelformat = SCE_DISPLAY_PIXELFORMAT_A8B8G8R8;
 	fb.width = SCREEN_W;
 	fb.height = SCREEN_H;
-	sceDisplaySetFrameBuf(&fb, SCE_DISPLAY_SETBUF_NEXTFRAME);
+	{
+		static int shown;
+		int e = sceDisplaySetFrameBuf(&fb, SCE_DISPLAY_SETBUF_NEXTFRAME);
+		if (shown < 3 || (e < 0 && shown < 6)) { shown++; xb_log("[gxm] picture on the screen (%08x)", (unsigned)e); }
+	}
 	sceDisplayWaitSetFrameBuf();
 }
 
@@ -331,12 +337,15 @@ void psp_gl_swap(void)
 {
 	Frame *f = &frames[current];
 	uint32_t t;
+	STEP("swap: last polygons", frame_number);
 	flush();
+	STEP("swap: end of the scene", frame_number);
 	if (in_scene) {
 		f->done.value = ++frame_number;
 		sceGxmEndScene(ctx, NULL, &f->done);
 		in_scene = 0;
 	} else frame_number++;
+	STEP("swap: display queue", frame_number);
 	sceGxmPadHeartbeat(&screens[back].surface, screens[back].sync);
 	sceGxmDisplayQueueAddEntry(screens[front].sync, screens[back].sync, &screens[back].pixels);
 	front = back;
@@ -344,11 +353,14 @@ void psp_gl_swap(void)
 	current = (current + 1) % FRAMES;
 	/* the vertices that will be overwritten now must have been drawn */
 	t = sceKernelGetProcessTimeLow();
+	STEP("swap: waiting for the graphics chip", frame_number);
 	if (frames[current].done.value) sceGxmNotificationWait(&frames[current].done);
 	psp_gl_stats.waited_us += sceKernelGetProcessTimeLow() - t;
 	psp_gl_stats.frames++;
 	free_dying(FRAMES);
+	STEP("swap: new scene", frame_number);
 	begin_scene();
+	STEP("game", frame_number);
 }
 
 void psp_gl_set_planes(float n, float f)
@@ -808,7 +820,9 @@ int psp_gl_init(int width, int height)
 	st.depth_mask = 1;
 	back = 1;
 	started = 1;
+	STEP("first scene", 0);
 	begin_scene();
+	STEP("game, no picture yet", 0);
 	return in_scene ? 0 : -1;
 }
 

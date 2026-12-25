@@ -11,6 +11,8 @@
 char *vita_getenv(const char *name);         /* lines of oni_vita.cfg */
 void  xb_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void  vita_yield(void);
+extern const char *volatile vita_step;
+extern volatile int vita_step_number;
 int   xb_file_length(FILE *f, uint32_t *out);
 FILE *vita_fopen(const char *path, const char *mode);
 #define getenv vita_getenv

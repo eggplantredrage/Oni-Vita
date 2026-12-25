@@ -65,6 +65,10 @@ BDiBinaryData_ProcHandler(
 					(unsigned)binary_data->data_size, (unsigned)binary_data->data_index);
 			}
 			if ((separate_data_file != NULL) && (binary_data->data_size > 0)) {
+#if ONI_VITA
+				vita_step = "binary data";	// for the report when stuck
+				vita_step_number++;
+#endif
 				// allocate new memory for the binary data
 				binary_storage = UUrMemory_Block_New(binary_data->data_size);
 				UUmError_ReturnOnNull(binary_storage);

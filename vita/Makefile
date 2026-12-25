@@ -54,7 +54,7 @@ $(addprefix $(OBJ)/vita/,$(addsuffix .o,$(SHARED))): $(OBJ)/vita/%.o: $(XBOX)/sr
 
 oni.elf: $(OBJS)
 	@echo "[LINK] $@"
-	@$(CC) $(OPT) -Wl,-q -Wl,--gc-sections -Wl,--no-enum-size-warning -Wl,-Map,oni.map -o $@ $(OBJS) $(LIBS)
+	@$(CC) $(OPT) -Wl,-q -Wl,--gc-sections -Wl,--undefined=sceUserMainThreadStackSize -Wl,--no-enum-size-warning -Wl,-Map,oni.map -o $@ $(OBJS) $(LIBS)
 	@arm-vita-eabi-size $@
 .DELETE_ON_ERROR:
 

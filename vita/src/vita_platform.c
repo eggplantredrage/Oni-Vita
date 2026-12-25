@@ -52,8 +52,8 @@ SDL_TimerID SDL_AddTimer(Uint32 interval, SDL_TimerCallback cb, void *param)
 	timer.param = param;
 	timer.interval = interval;
 	timer.run = 1;
-	timer.thread = sceKernelCreateThread("controls", timer_thread, 0x10000100 - 10, 64 * 1024, 0, 0, NULL);
-	if (timer.thread < 0) return 0;
+	timer.thread = sceKernelCreateThread("controls", timer_thread, 130, 64 * 1024, 0, 0, NULL);
+	if (timer.thread < 0) { xb_log("no controls (%08x)", (unsigned)timer.thread); return 0; }
 	sceKernelStartThread(timer.thread, 0, NULL);
 	return 1;
 }

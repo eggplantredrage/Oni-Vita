@@ -25,7 +25,7 @@ unsigned int sceUserMainThreadStackSize = 1024 * 1024;
 /* What is mapped (levels) and what the GPU uses is not in here. */
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 
-#define BUILD "build 5"                  /* so that a log tells which one it is from */
+#define BUILD "build 6"                  /* so that a log tells which one it is from */
 
 extern int ONrXbox_GameMain(int argc, char *argv[]);
 
@@ -183,8 +183,54 @@ static const char *log_end(void)
 	return start;
 }
 
-/* If the picture stands still for long, show what the game was doing last. The
-   next picture replaces it. */
+/* What the game is doing right now, for the report below. */
+const char *volatile vita_step = "start";
+volatile int vita_step_number;
+static SceUID main_thread;
+
+/* Addresses in the main thread's stack that follow a call instruction: where it is,
+   and what called that. Some are left over from earlier calls. They are given as in
+   oni.elf, so that addr2line finds the lines. */
+static void log_stack(const SceKernelThreadInfo *info)
+{
+	extern char __executable_start[], etext[];
+	uint32_t from = (uint32_t)__executable_start & ~0xFFFu, to = (uint32_t)etext;
+	uint32_t *end = (uint32_t *)((char *)info->stack + info->stackSize), *p = info->stack;
+	char line[400];
+	int n = 0, count = 0;
+	/* below the deepest point that was ever used, it is filled with one value */
+	while (p < end && *p == *(uint32_t *)info->stack) p++;
+	xb_log("[stuck] stack %p to %p, used from %p, program at %08x", info->stack, end, p, (unsigned)from);
+	for (p = end - 1; p >= (uint32_t *)info->stack && count < 160; p--) {
+		uint32_t v = *p;
+		const uint16_t *c;
+		if (!(v & 1) || v < from + 8 || v >= to) continue;
+		c = (const uint16_t *)(v & ~1u);
+		if (!((c[-2] & 0xF800) == 0xF000 && (c[-1] & 0xC000) == 0xC000) && (c[-1] & 0xFF87) != 0x4780) continue;
+		n += snprintf(line + n, sizeof(line) - n, " %x:%x", (unsigned)(end - p), (unsigned)((v & ~1u) - from));
+		if (++count % 16 == 0) { xb_log("[stuck]%s", line); n = 0; }
+	}
+	if (n) xb_log("[stuck]%s", line);
+}
+
+/* how deep the stack of the main thread has ever been, in KB */
+static unsigned stack_used(unsigned *size)
+{
+	SceKernelThreadInfo info;
+	const uint32_t *p, *end;
+	memset(&info, 0, sizeof(info));
+	info.size = sizeof(info);
+	*size = 0;
+	if (sceKernelGetThreadInfo(main_thread, &info) < 0 || !info.stack) return 0;
+	end = (const uint32_t *)((char *)info.stack + info.stackSize);
+	/* a frame can have a hole, so the first change counts */
+	for (p = info.stack; p < end && *p == *(uint32_t *)info.stack; p++) ;
+	*size = info.stackSize / 1024;
+	return (unsigned)((char *)end - (char *)p) / 1024;
+}
+
+/* If the picture stands still for long, write down what the main thread does and
+   show the end of the log. The next picture replaces that. */
 static int watchdog(SceSize n, void *p)
 {
 	uint32_t last = 0;
@@ -192,13 +238,23 @@ static int watchdog(SceSize n, void *p)
 	(void)n; (void)p;
 	for (;;) {
 		sceKernelDelayThread(1000 * 1000);
-		if (psp_gl_stats.frames != last) { last = psp_gl_stats.frames; still = 0; }
-		else if (++still == 45) {
-			static char text[sizeof(recent) + 200];
-			snprintf(text, sizeof(text), "Oni (" BUILD ") has been stuck for 45 seconds, after %u pictures. It was doing this:\n\n%s",
-				(unsigned)last, log_end());
-			xb_log("[stuck] no new picture for 45 seconds, after %u pictures", (unsigned)last);
+		if (psp_gl_stats.frames != last) { last = psp_gl_stats.frames; still = 0; continue; }
+		still++;
+		if (still == 20 || still == 21 || still == 45) {
+			static SceKernelThreadInfo info;
+			int e;
+			memset(&info, 0, sizeof(info));
+			info.size = sizeof(info);
+			e = sceKernelGetThreadInfo(main_thread, &info);
+			xb_log("[stuck] %d seconds after picture %u, at: %s %d", still, (unsigned)last, vita_step, vita_step_number);
+			xb_log("[stuck] main thread (%08x): status %x wait %x id %08x cpu %d ran %u ms", (unsigned)e, (unsigned)info.status, (unsigned)info.waitType,
+				(unsigned)info.waitId, (int)info.currentCpuId, (unsigned)(*(uint64_t *)&info.runClocks / 1000));
+			if (e >= 0) log_stack(&info);
 			sceIoSyncByFd(log_file, 0);
+		}
+		if (still == 22) {
+			static char text[sizeof(recent) + 200];
+			snprintf(text, sizeof(text), "Oni (" BUILD ") has shown nothing new for 20 seconds. Please send %s.\n\n%s", log_path, log_end());
 			vita_text_screen(text);
 		}
 	}
@@ -230,6 +286,8 @@ void vita_frame_done(void)
 		struct mallinfo m = mallinfo();
 		float s = (now - then) / 1000000.0f;
 		uint32_t f = psp_gl_stats.frames - frames;
+		unsigned stack_size, stack = stack_used(&stack_size);
+		xb_log("[perf] stack %u of %u KB", stack, stack_size);
 		xb_log("[perf] %.1f fps, %u triangles in %u draws, %.1f ms waiting for graphics; heap %u KB, files %u KB, textures %u KB",
 			f / s, f ? (unsigned)((psp_gl_stats.triangles - triangles) / f) : 0, f ? (unsigned)((psp_gl_stats.draws - draws) / f) : 0,
 			f ? (psp_gl_stats.waited_us - waited) / 1000.0f / f : 0, (unsigned)m.uordblks / 1024,
@@ -281,8 +339,12 @@ int main(int argc, char *argv[])
 	snprintf(log_path, sizeof(log_path), "%s/vita_log.txt", place);
 	chdir(place);
 	xb_log("Oni for PS Vita, " BUILD ", files in %s", place);
+	main_thread = sceKernelGetThreadId();
+	{ unsigned size, used = stack_used(&size); xb_log("[mem] stack %u of %u KB", used, size); }
 	xb_log_memory("start");
-	dog = sceKernelCreateThread("watchdog", watchdog, 0x10000100 - 20, 32 * 1024, 0, 0, NULL);
+	dog = sceKernelCreateThread("watchdog", watchdog, 129, 32 * 1024, 0, 0, NULL);
+	main_thread = sceKernelGetThreadId();
+	if (dog < 0) xb_log("no watchdog (%08x)", (unsigned)dog);
 	if (dog >= 0) sceKernelStartThread(dog, 0, NULL);
 	ONrXbox_GameMain(1, args);
 	if (psp_gl_stats.frames == 0) {

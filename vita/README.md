@@ -66,5 +66,6 @@ With [vitasdk](https://vitasdk.org):
   small as possible. The code is not vectorised by the compiler, because it would then expect
   more alignment than some of Oni's data has.
 
-If the picture stands still for 45 seconds, the end of the log appears on the screen.
+If the picture stands still for 20 seconds, a report goes to the log and the end of the log appears on
+the screen.
 `vita_log.txt` gets a line about speed and memory every ten seconds.
