@@ -25,6 +25,8 @@ unsigned int sceUserMainThreadStackSize = 1024 * 1024;
 /* What is mapped (levels) and what the GPU uses is not in here. */
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 
+#define BUILD "build 5"                  /* so that a log tells which one it is from */
+
 extern int ONrXbox_GameMain(int argc, char *argv[]);
 
 static SceUID log_file = -1;
@@ -50,10 +52,13 @@ void xb_log(const char *fmt, ...)
 	char line[512];
 	va_list ap;
 	int n, old;
+	uint32_t ms = sceKernelGetProcessTimeLow() / 1000;
+	int stamp = snprintf(line, sizeof(line), "%3u.%03u ", (unsigned)ms / 1000, (unsigned)ms % 1000);
 	va_start(ap, fmt);
-	n = vsnprintf(line, sizeof(line) - 2, fmt, ap);
+	n = vsnprintf(line + stamp, sizeof(line) - 2 - stamp, fmt, ap);
 	va_end(ap);
 	if (n < 0) return;
+	n += stamp;
 	if (n > (int)sizeof(line) - 3) n = sizeof(line) - 3;
 	while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
 	line[n++] = '\n';
@@ -190,8 +195,9 @@ static int watchdog(SceSize n, void *p)
 		if (psp_gl_stats.frames != last) { last = psp_gl_stats.frames; still = 0; }
 		else if (++still == 45) {
 			static char text[sizeof(recent) + 200];
-			snprintf(text, sizeof(text), "Oni has been stuck for 45 seconds, after %u pictures. It was doing this:\n\n%s",
+			snprintf(text, sizeof(text), "Oni (" BUILD ") has been stuck for 45 seconds, after %u pictures. It was doing this:\n\n%s",
 				(unsigned)last, log_end());
+			xb_log("[stuck] no new picture for 45 seconds, after %u pictures", (unsigned)last);
 			sceIoSyncByFd(log_file, 0);
 			vita_text_screen(text);
 		}
@@ -274,7 +280,7 @@ int main(int argc, char *argv[])
 	}
 	snprintf(log_path, sizeof(log_path), "%s/vita_log.txt", place);
 	chdir(place);
-	xb_log("Oni for PS Vita, files in %s", place);
+	xb_log("Oni for PS Vita, " BUILD ", files in %s", place);
 	xb_log_memory("start");
 	dog = sceKernelCreateThread("watchdog", watchdog, 0x10000100 - 20, 32 * 1024, 0, 0, NULL);
 	if (dog >= 0) sceKernelStartThread(dog, 0, NULL);
