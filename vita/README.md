@@ -3,16 +3,15 @@
 A native port for a PS Vita or PlayStation TV that can run homebrew (HENkaku, h-encore or the
 like). It draws at the full 960x544.
 
-It has been run through the opening of all 14 levels in the Vita3K emulator. On a real Vita,
-the first version did not get past the loading screen; whether the fix for that is enough has **not
-been confirmed yet**. The intro and ending movies are not played.
+It runs on a real Vita (tested on a 2000), and the opening of all 14 levels has been run in the
+Vita3K emulator. The intro and ending movies are not played.
 
 ## Installing
 
 1. Install `Oni.vpk` with VitaShell.
 2. Copy `GameDataFolder` from a PC copy of Oni to `ux0:data/Oni/GameDataFolder` (about 610 MB).
    It is not included.
-3. Start Oni. Saves, settings and `vita_log_7.txt` end up in `ux0:data/Oni`.
+3. Start Oni. Saves, settings and `vita_log.txt` end up in `ux0:data/Oni`.
 
 Nothing else is needed: no `libshacccg.suprx`, no plugins. `uma0:data/Oni`, `imc0:data/Oni` and
 `ur0:data/Oni` work as well.
@@ -68,4 +67,4 @@ With [vitasdk](https://vitasdk.org):
 
 If the picture stands still for 20 seconds, a report goes to the log and the end of the log appears on
 the screen.
-`vita_log_7.txt` gets a line about speed and memory every ten seconds.
+`vita_log.txt` gets a line about speed and memory every ten seconds.
