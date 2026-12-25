@@ -121,6 +121,10 @@ LIrActionBuffer_Enter(
 {
 #if UUmPlatform == UUmPlatform_Win32
 	WaitForSingleObject(gInputMutex, INFINITE);
+#elif ONI_VITA
+	// two threads on processors of their own; a loop alone could wait for a
+	// thread that it does not let run
+	while (__sync_lock_test_and_set(&LIgActionBufferUnavail, 1)) { vita_yield(); }
 #else
 
 	while(LIgActionBufferUnavail)
@@ -139,6 +143,8 @@ LIrActionBuffer_Leave(
 {
 #if UUmPlatform == UUmPlatform_Win32
 	ReleaseMutex(gInputMutex);
+#elif ONI_VITA
+	__sync_lock_release(&LIgActionBufferUnavail);
 #else
 	LIgActionBufferUnavail=UUcFalse;
 #endif

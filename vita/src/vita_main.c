@@ -114,7 +114,14 @@ char *vita_getenv(const char *name)
 
 FILE *vita_fopen(const char *path, const char *mode)
 {
-	FILE *f = fopen(path, mode);
+	uint32_t size;
+	const void *data = mode[0] == 'r' && !strchr(mode, '+') ? vita_find_mapped(path, &size) : NULL;
+	FILE *f;
+	if (data && size && (f = fmemopen((void *)data, size, "rb")) != NULL) {
+		setvbuf(f, NULL, _IONBF, 0);
+		return f;
+	}
+	f = fopen(path, mode);
 	if (f) setvbuf(f, NULL, _IOFBF, 32 * 1024);
 	return f;
 }
@@ -155,6 +162,41 @@ void vita_text_screen(const char *text)
 	fb.width = 960;
 	fb.height = 544;
 	sceDisplaySetFrameBuf(&fb, SCE_DISPLAY_SETBUF_NEXTFRAME);
+}
+/* the end of the log, as many lines as fit under a heading */
+static const char *log_end(void)
+{
+	const char *p = recent + strlen(recent), *start = p;
+	int rows = 0;
+	while (p > recent) {
+		const char *line = p - 1;
+		while (line > recent && line[-1] != '\n') line--;
+		rows += 1 + (int)(p - line) / 91;
+		if (rows > 18) break;
+		start = p = line;
+	}
+	return start;
+}
+
+/* If the picture stands still for long, show what the game was doing last. The
+   next picture replaces it. */
+static int watchdog(SceSize n, void *p)
+{
+	uint32_t last = 0;
+	int still = 0;
+	(void)n; (void)p;
+	for (;;) {
+		sceKernelDelayThread(1000 * 1000);
+		if (psp_gl_stats.frames != last) { last = psp_gl_stats.frames; still = 0; }
+		else if (++still == 45) {
+			static char text[sizeof(recent) + 200];
+			snprintf(text, sizeof(text), "Oni has been stuck for 45 seconds, after %u pictures. It was doing this:\n\n%s",
+				(unsigned)last, log_end());
+			sceIoSyncByFd(log_file, 0);
+			vita_text_screen(text);
+		}
+	}
+	return 0;
 }
 static void wait_for_button(void)
 {
@@ -211,6 +253,7 @@ int main(int argc, char *argv[])
 {
 	static char *args[] = { "oni", NULL };
 	const char *place = find_data();
+	SceUID dog;
 	(void)argc; (void)argv;
 
 	scePowerSetArmClockFrequency(444);
@@ -233,11 +276,13 @@ int main(int argc, char *argv[])
 	chdir(place);
 	xb_log("Oni for PS Vita, files in %s", place);
 	xb_log_memory("start");
+	dog = sceKernelCreateThread("watchdog", watchdog, 0x10000100 - 20, 32 * 1024, 0, 0, NULL);
+	if (dog >= 0) sceKernelStartThread(dog, 0, NULL);
 	ONrXbox_GameMain(1, args);
 	if (psp_gl_stats.frames == 0) {
 		static char text[sizeof(recent) + 200];
-		snprintf(text, sizeof(text), "Oni could not start. The end of the log, %s:\n\n%s\nPress a button to leave.", log_path,
-			strlen(recent) > 1300 ? recent + strlen(recent) - 1300 : recent);
+		snprintf(text, sizeof(text), "Oni could not start. The end of the log, %s:\n(press a button to leave)\n\n%s", log_path,
+			log_end());
 		vita_text_screen(text);
 		wait_for_button();
 	}

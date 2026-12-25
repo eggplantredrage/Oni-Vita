@@ -3,8 +3,9 @@
 A native port for a PS Vita or PlayStation TV that can run homebrew (HENkaku, h-encore or the
 like). It draws at the full 960x544.
 
-It has been run through the opening of all 14 levels in the Vita3K emulator. It has **not yet
-been tested on a real Vita**. The intro and ending movies are not played.
+It has been run through the opening of all 14 levels in the Vita3K emulator. On a real Vita,
+the first version did not get past the loading screen; whether the fix for that is enough has **not
+been confirmed yet**. The intro and ending movies are not played.
 
 ## Installing
 
@@ -65,4 +66,5 @@ With [vitasdk](https://vitasdk.org):
   small as possible. The code is not vectorised by the compiler, because it would then expect
   more alignment than some of Oni's data has.
 
+If the picture stands still for 45 seconds, the end of the log appears on the screen.
 `vita_log.txt` gets a line about speed and memory every ten seconds.

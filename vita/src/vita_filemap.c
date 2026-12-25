@@ -6,7 +6,18 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-struct BFtFileMapping { SceUID block; void *base; UUtUns32 size; };
+struct BFtFileMapping { SceUID block; void *base; UUtUns32 size; struct BFtFileMapping *next; char name[256]; };
+static BFtFileMapping *mappings;
+
+/* The engine also opens the .raw files and reads thousands of small pieces out of
+   them. That takes minutes from a memory card, and they are in memory already. */
+const void *vita_find_mapped(const char *name, uint32_t *size)
+{
+	BFtFileMapping *m;
+	for (m = mappings; m; m = m->next)
+		if (strcmp(m->name, name) == 0) { *size = m->size; return m->base; }
+	return NULL;
+}
 
 void (*vita_on_unmap)(const void *base, uint32_t size);
 uint32_t vita_mapped_bytes;
@@ -46,6 +57,9 @@ UUtError BFrFile_Map(BFtFileRef *inFileRef, UUtUns32 inOffset, BFtFileMapping **
 	}
 	vita_mapped_bytes += size;
 	xb_log("[map] %s: %u KB", inFileRef->name, (unsigned)(size / 1024));
+	snprintf(m->name, sizeof(m->name), "%s", inFileRef->name);
+	m->next = mappings;
+	mappings = m;
 	*outPtr = m->base;
 	*outSize = size;
 	*outMapping = m;
@@ -54,6 +68,9 @@ UUtError BFrFile_Map(BFtFileRef *inFileRef, UUtUns32 inOffset, BFtFileMapping **
 
 void BFrFile_UnMap(BFtFileMapping *inMapping)
 {
+	BFtFileMapping **p = &mappings;
+	while (*p && *p != inMapping) p = &(*p)->next;
+	if (*p) *p = inMapping->next;
 	if (vita_on_unmap) vita_on_unmap(inMapping->base, inMapping->size);
 	vita_mapped_bytes -= inMapping->size;
 	sceKernelFreeMemBlock(inMapping->block);

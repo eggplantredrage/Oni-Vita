@@ -27,6 +27,8 @@ Uint64 SDL_GetPerformanceFrequency(void) { return 1000000; }
 Uint32 SDL_GetTicks(void) { return (Uint32)(sceKernelGetProcessTimeWide() / 1000); }
 void SDL_Delay(Uint32 ms) { sceKernelDelayThread(ms ? ms * 1000 : 100); }
 
+void vita_yield(void) { sceKernelDelayThread(20); }
+
 /* The engine has one timer: it reads the controls 60 times a second. */
 static struct { SDL_TimerCallback call; void *param; Uint32 interval; SceUID thread; volatile int run; } timer;
 static int timer_thread(SceSize n, void *p)
